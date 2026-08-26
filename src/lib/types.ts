@@ -1,0 +1,126 @@
+export type ApiErrorBody = {
+  code?: string
+  message?: string
+}
+
+export type UserResponse = {
+  externalId: string
+  username: string
+  phone: string
+  email: string
+  admin: boolean
+}
+
+export type TokenResponse = {
+  token: string
+  tokenType: string
+  user: UserResponse
+}
+
+export type ActivitySummary = {
+  externalId: string
+  title: string
+  scheduledAt: string
+  locationName: string
+  status: string
+  participantsCount: number
+  maxParticipants: number
+}
+
+export type PageResponse<T> = {
+  items: T[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+  total?: number
+}
+
+export type ActivityDetail = {
+  externalId: string
+  title: string
+  description: string
+  activityType: string
+  locationName: string
+  latitude: number
+  longitude: number
+  scheduledAt: string
+  minParticipants: number
+  maxParticipants: number
+  status: string
+  warningAnticipation: string
+  joinClosesHoursBefore: number
+  leaveClosesHoursBefore: number
+  votingClosesHoursBefore: number
+  requiredQuorum: number
+  maxRainProbability: number
+  minTemperature: number
+  maxTemperature: number
+  maxWindSpeed: number
+  maxDaysAfter: number
+  allowedFrom: string
+  allowedTo: string
+  organizerExternalId: string
+  participantsCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+export type CreateActivityBody = {
+  title: string
+  description: string
+  activityType: string
+  locationName: string
+  latitude: number
+  longitude: number
+  scheduledAt: string
+  minParticipants: number
+  maxParticipants: number
+  warningAnticipation: string
+  joinClosesHoursBefore: number
+  leaveClosesHoursBefore: number
+  votingClosesHoursBefore: number
+  requiredQuorum: number
+  maxRainProbability: number
+  minTemperature: number
+  maxTemperature: number
+  maxWindSpeed: number
+  maxDaysAfter: number
+  allowedFrom: string
+  allowedTo: string
+}
+
+export type JoinPreview = {
+  externalId: string
+  title: string
+  scheduledAt: string
+  locationName: string
+  status: string
+  participantsCount: number
+  maxParticipants: number
+  joinClosesHoursBefore: number
+  leaveClosesHoursBefore: number
+}
+
+export type WeatherForecast = {
+  activityExternalId: string
+  forecastFor: string
+  rainProbability: number
+  temperature: number
+  windSpeed: number
+  evaluation: string
+}
+
+export type MyActivityItem = {
+  externalId: string
+  title: string
+  scheduledAt: string
+  locationName: string
+  status: string
+  role: 'ORGANIZER' | 'PARTICIPANT'
+  openVotingExternalId: string | null
+}
+
+export type MyActivitiesResponse = {
+  items: MyActivityItem[]
+}

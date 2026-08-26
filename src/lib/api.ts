@@ -1,0 +1,109 @@
+import axios from 'axios'
+import { apiClient } from '@/lib/apiClient'
+import type {
+  ActivityDetail,
+  ActivitySummary,
+  ApiErrorBody,
+  CreateActivityBody,
+  JoinPreview,
+  MyActivitiesResponse,
+  PageResponse,
+  TokenResponse,
+  WeatherForecast,
+} from '@/lib/types'
+
+export function getApiErrorMessage(error: unknown, fallback = 'Ocurrió un error'): string {
+  if (axios.isAxiosError(error)) {
+    const data = error.response?.data as ApiErrorBody | undefined
+    if (data?.message) return data.message
+  }
+  if (error instanceof Error && error.message) return error.message
+  return fallback
+}
+
+export function getApiErrorCode(error: unknown): string | undefined {
+  if (axios.isAxiosError(error)) {
+    const data = error.response?.data as ApiErrorBody | undefined
+    return data?.code
+  }
+  return undefined
+}
+
+export async function loginRequest(username: string, password: string): Promise<TokenResponse> {
+  const { data } = await apiClient.post<TokenResponse>('/api/auth/login', { username, password })
+  return data
+}
+
+export async function registerRequest(body: {
+  username: string
+  password: string
+  phone: string
+  email: string
+}): Promise<TokenResponse> {
+  const { data } = await apiClient.post<TokenResponse>('/api/auth/register', body)
+  return data
+}
+
+export async function searchActivities(params: {
+  type?: string
+  location?: string
+  date?: string
+  page?: number
+  size?: number
+}): Promise<PageResponse<ActivitySummary>> {
+  const { data } = await apiClient.get<PageResponse<ActivitySummary>>('/api/activities', {
+    params: {
+      type: params.type || undefined,
+      location: params.location || undefined,
+      date: params.date || undefined,
+      page: params.page ?? 0,
+      size: params.size ?? 20,
+    },
+  })
+  return data
+}
+
+export async function createActivity(body: CreateActivityBody): Promise<ActivityDetail> {
+  const { data } = await apiClient.post<ActivityDetail>('/api/activities', body)
+  return data
+}
+
+export async function getActivity(externalId: string): Promise<ActivityDetail> {
+  const { data } = await apiClient.get<ActivityDetail>(`/api/activities/${externalId}`)
+  return data
+}
+
+export async function cancelActivity(externalId: string): Promise<{ externalId: string; status: string }> {
+  const { data } = await apiClient.post<{ externalId: string; status: string }>(
+    `/api/activities/${externalId}/cancel`,
+  )
+  return data
+}
+
+export async function getJoinPreview(externalId: string): Promise<JoinPreview> {
+  const { data } = await apiClient.get<JoinPreview>(`/api/activities/${externalId}/join`)
+  return data
+}
+
+export async function joinActivity(externalId: string): Promise<unknown> {
+  const { data } = await apiClient.post(`/api/activities/${externalId}/participants`)
+  return data
+}
+
+export async function leaveActivity(externalId: string): Promise<void> {
+  await apiClient.delete(`/api/activities/${externalId}/participants/me`)
+}
+
+export async function getActivityWeather(externalId: string): Promise<WeatherForecast> {
+  const { data } = await apiClient.get<WeatherForecast>(`/api/activities/${externalId}/weather`)
+  return data
+}
+
+export async function getMyActivities(
+  filter: 'all' | 'organizer' | 'participant' = 'all',
+): Promise<MyActivitiesResponse> {
+  const { data } = await apiClient.get<MyActivitiesResponse>('/api/users/me/activities', {
+    params: { filter },
+  })
+  return data
+}

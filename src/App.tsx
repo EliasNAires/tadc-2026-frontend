@@ -1,0 +1,35 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider } from '@/auth/AuthProvider'
+import { AppLayout } from '@/components/layout/AppLayout'
+import { ActivityDetailPage } from '@/pages/ActivityDetailPage'
+import { CreateActivityPage } from '@/pages/CreateActivityPage'
+import { ExplorePage } from '@/pages/ExplorePage'
+import { JoinActivityPage } from '@/pages/JoinActivityPage'
+import { LoginPage } from '@/pages/LoginPage'
+import { MyActivitiesPage } from '@/pages/MyActivitiesPage'
+import { NotFoundPage } from '@/pages/NotFoundPage'
+import { NotificationsPage } from '@/pages/NotificationsPage'
+import { RegisterPage } from '@/pages/RegisterPage'
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route element={<AppLayout />}>
+            <Route path="/" element={<ExplorePage />} />
+            <Route path="/activities/new" element={<CreateActivityPage />} />
+            <Route path="/activities/:externalId" element={<ActivityDetailPage />} />
+            <Route path="/activities/:externalId/join" element={<JoinActivityPage />} />
+            <Route path="/me/activities" element={<MyActivitiesPage />} />
+            <Route path="/me/notifications" element={<NotificationsPage />} />
+            <Route path="/home" element={<Navigate to="/me/activities" replace />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  )
+}
