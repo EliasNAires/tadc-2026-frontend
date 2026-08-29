@@ -302,3 +302,15 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 - **Decisión:** Se documenta la intención de reemplazarlo, en una iteración futura, por un componente de confirmación propio (ej. `AlertDialog` de shadcn/ui) consistente con el resto de la UI. No se implementa en este momento ni se agrega al mock estático.
 - **Trazabilidad:** Brandbook — identidad visual consistente.
 - **Alternativas descartadas:** Implementarlo ya (fuera de alcance del pedido actual, que lo marcó como innecesario por ahora).
+
+---
+
+## FED-024 — Tipo y organizador legibles en el detalle (constancia de un patrón ya vigente)
+
+- **Fecha:** 2026-08-29
+- **Estado:** aceptada
+- **Pantallas afectadas:** `activity-detail.html` (y su equivalente React)
+- **Contexto:** `activity-detail.html` ya mostraba desde su diseño original el patrón "Tipo: {texto legible}" (ej. "Tipo: al aire libre") y "Organiza **{username}**" — nunca un código de catálogo crudo (`AIRE_LIBRE`) ni un ID. La implementación React se había desviado (mostraba `AIRE_LIBRE` sin traducir y el `organizerExternalId` truncado) porque el backend no exponía el username del organizador; recién ahora F-005 agrega `organizerUsername` al contrato y React lo puede consumir. Esta FED no es una decisión nueva — dejaba sin registrar formalmente un patrón que el mock ya tenía, a diferencia de FED-018/020/021 que sí documentaron desvíos con decisión nueva de por medio.
+- **Decisión:** Mantener el patrón ya vigente en el mock: `activityType` siempre se muestra traducido a texto legible (catálogo cerrado ADR-036: "Al aire libre" / "Techada" / "Mixta"), nunca el código crudo; el organizador se identifica por `username`, nunca por `externalId` ni ID interno.
+- **Trazabilidad:** Mock original `activity-detail.html`; F-005 (`organizerUsername`, ADR-036 `activityType`).
+- **Alternativas descartadas:** Ninguna — es la constancia de una decisión ya tomada en el diseño original, no una elección nueva entre opciones.
