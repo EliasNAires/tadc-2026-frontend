@@ -28,6 +28,12 @@ const WEATHER_EVALUATION_LABEL: Record<string, string> = {
   UNAVAILABLE: 'Sin datos disponibles',
 }
 
+const ACTIVITY_TYPE_LABEL: Record<string, string> = {
+  AIRE_LIBRE: 'Aire libre',
+  TECHADA: 'Techada',
+  MIXTA: 'Mixta',
+}
+
 export function ActivityDetailPage() {
   const { externalId = '' } = useParams<{ externalId: string }>()
   const { user, isAuthenticated } = useAuth()
@@ -200,7 +206,8 @@ export function ActivityDetailPage() {
         <CardHeader>
           <CardTitle>Detalle</CardTitle>
           <CardDescription>
-            Tipo {activity.activityType} · Organizer {activity.organizerExternalId.slice(0, 8)}…
+            Tipo: {ACTIVITY_TYPE_LABEL[activity.activityType] ?? activity.activityType} · Organiza{' '}
+            {activity.organizerUsername}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-2 text-sm sm:grid-cols-2">

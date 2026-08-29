@@ -61,6 +61,7 @@ export type ActivityDetail = {
   allowedFrom: string
   allowedTo: string
   organizerExternalId: string
+  organizerUsername: string
   participantsCount: number
   createdAt: string
   updatedAt: string
