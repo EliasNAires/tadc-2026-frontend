@@ -11,20 +11,30 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import {
+  addReschedulingOption,
   cancelActivity,
   getActivity,
   getActivityWeather,
   getApiErrorCode,
   getApiErrorMessage,
+  getOpenVoting,
   joinActivity,
   leaveActivity,
 } from '@/lib/api'
-import { formatDateTime, parseIsoDurationHours, subtractHours } from '@/lib/datetime'
-import type { ActivityDetail, WeatherForecast } from '@/lib/types'
+import {
+  addDays,
+  formatDate,
+  formatDateTime,
+  formatTimeOnly,
+  localDateTimeToIso,
+  parseIsoDurationHours,
+  subtractHours,
+} from '@/lib/datetime'
+import type { ActivityDetail, OpenVoting, WeatherForecast } from '@/lib/types'
 
 const WEATHER_EVALUATION_LABEL: Record<string, string> = {
   ACCEPTABLE: 'Acorde',
-  UNACCEPTABLE: 'No acorde',
+  UNFAVORABLE: 'No acorde',
   UNAVAILABLE: 'Sin datos disponibles',
 }
 
@@ -47,6 +57,10 @@ export function ActivityDetailPage() {
   const [busy, setBusy] = useState(false)
   const [isParticipant, setIsParticipant] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [openVoting, setOpenVoting] = useState<OpenVoting | null>(null)
+  const [manualOptionDate, setManualOptionDate] = useState('')
+  const [manualOptionBusy, setManualOptionBusy] = useState(false)
+  const [manualOptionError, setManualOptionError] = useState<string | null>(null)
 
   const isOrganizer =
     Boolean(user?.externalId) && activity?.organizerExternalId === user?.externalId
@@ -76,6 +90,16 @@ export function ActivityDetailPage() {
     } catch (err) {
       setWeather(null)
       setWeatherError(getApiErrorMessage(err, 'Pronóstico no disponible'))
+    }
+
+    await loadOpenVoting()
+  }
+
+  async function loadOpenVoting() {
+    try {
+      setOpenVoting(await getOpenVoting(externalId))
+    } catch {
+      setOpenVoting(null)
     }
   }
 
@@ -131,6 +155,22 @@ export function ActivityDetailPage() {
       setActionError(getApiErrorMessage(err, 'No se pudo cancelar'))
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function handleAddManualOption(e: React.FormEvent) {
+    e.preventDefault()
+    setManualOptionError(null)
+    if (!manualOptionDate) return
+    setManualOptionBusy(true)
+    try {
+      await addReschedulingOption(externalId, localDateTimeToIso(manualOptionDate))
+      setManualOptionDate('')
+      await loadOpenVoting()
+    } catch (err) {
+      setManualOptionError(getApiErrorMessage(err, 'No se pudo agregar la alternativa'))
+    } finally {
+      setManualOptionBusy(false)
     }
   }
 
@@ -278,6 +318,59 @@ export function ActivityDetailPage() {
           )}
         </CardContent>
       </Card>
+
+      {openVoting ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Votación abierta</CardTitle>
+            <CardDescription>El clima no cumple las condiciones — hay alternativas para votar.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm">
+              Podés votar hasta el {formatDateTime(openVoting.closesAt)}.
+            </p>
+            {/* TODO(F-013): pantalla de votación real todavía no implementada en React — el link no lleva a nada funcional. */}
+            <div className="flex flex-col gap-1">
+              <Button type="button" variant="outline" disabled>
+                Ver alternativas y votar
+              </Button>
+              <p className="text-xs text-muted-foreground">Disponible próximamente.</p>
+            </div>
+
+            {isOrganizer ? (
+              <form
+                className="space-y-2 border-t border-border pt-4"
+                onSubmit={(e) => void handleAddManualOption(e)}
+              >
+                <p className="text-sm font-medium">¿Organizás vos esta actividad?</p>
+                <p className="text-xs text-muted-foreground">
+                  Podés proponer una fecha entre el {formatDate(activity.scheduledAt)} y el{' '}
+                  {formatDate(addDays(activity.scheduledAt, activity.maxDaysAfter))}, entre las{' '}
+                  {formatTimeOnly(activity.allowedFrom)} y las {formatTimeOnly(activity.allowedTo)}.
+                </p>
+                <div className="flex flex-wrap items-end gap-2">
+                  <input
+                    type="datetime-local"
+                    aria-label="Fecha y horario de la alternativa"
+                    className="flex h-10 rounded-lg border border-input bg-background px-3 text-sm"
+                    value={manualOptionDate}
+                    onChange={(e) => setManualOptionDate(e.target.value)}
+                    required
+                  />
+                  <Button type="submit" variant="outline" disabled={manualOptionBusy}>
+                    Agregar alternativa
+                  </Button>
+                </div>
+                {manualOptionError ? (
+                  <p className="text-sm text-destructive" role="alert">
+                    {manualOptionError}
+                  </p>
+                ) : null}
+              </form>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {canJoinLeave ? (
         <div className="flex flex-wrap gap-2">

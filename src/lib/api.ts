@@ -7,7 +7,9 @@ import type {
   CreateActivityBody,
   JoinPreview,
   MyActivitiesResponse,
+  OpenVoting,
   PageResponse,
+  ReschedulingOptionResult,
   TokenResponse,
   WeatherForecast,
 } from '@/lib/types'
@@ -105,5 +107,30 @@ export async function getMyActivities(
   const { data } = await apiClient.get<MyActivitiesResponse>('/api/users/me/activities', {
     params: { filter },
   })
+  return data
+}
+
+export async function getOpenVoting(activityExternalId: string): Promise<OpenVoting | null> {
+  try {
+    const { data } = await apiClient.get<OpenVoting>('/api/votings/open', {
+      params: { activity: activityExternalId },
+    })
+    return data
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response?.status === 404) {
+      return null
+    }
+    throw err
+  }
+}
+
+export async function addReschedulingOption(
+  activityExternalId: string,
+  proposedAt: string,
+): Promise<ReschedulingOptionResult> {
+  const { data } = await apiClient.post<ReschedulingOptionResult>(
+    `/api/activities/${activityExternalId}/rescheduling-options`,
+    { proposedAt },
+  )
   return data
 }

@@ -36,6 +36,27 @@ export type PageResponse<T> = {
   total?: number
 }
 
+export type VotingOptionSummary = {
+  externalId: string
+  proposedAt: string
+  source: string
+}
+
+export type OpenVoting = {
+  externalId: string
+  activityExternalId: string
+  status: string
+  openedAt: string
+  closesAt: string
+  requiredQuorum: number
+  options: VotingOptionSummary[]
+}
+
+export type ReschedulingOptionResult = {
+  votingExternalId: string
+  option: VotingOptionSummary
+}
+
 export type ActivityDetail = {
   externalId: string
   title: string

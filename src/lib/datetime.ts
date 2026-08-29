@@ -59,3 +59,22 @@ export function parseIsoDurationHours(duration: string): number | null {
   const match = /^PT(\d+)H$/.exec(duration)
   return match ? Number(match[1]) : null
 }
+
+/** ISO → solo fecha (sin horario), ej. "22 de agosto de 2026". */
+export function formatDate(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' }).format(new Date(iso))
+  } catch {
+    return iso
+  }
+}
+
+/** iso + N días → ISO. Para describir el rango máximo de reprogramación (maxDaysAfter). */
+export function addDays(iso: string, days: number): string {
+  return new Date(new Date(iso).getTime() + days * 24 * 60 * 60 * 1000).toISOString()
+}
+
+/** "09:00:00" / "09:00" → "09:00". */
+export function formatTimeOnly(time: string): string {
+  return time.slice(0, 5)
+}

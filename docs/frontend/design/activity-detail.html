@@ -69,6 +69,18 @@
       <div class="alert alert-warning">El clima no cumple las condiciones — hay alternativas para votar.</div>
       <p class="activity-meta">Podés votar hasta el 22 de agosto a las 14:00.</p>
       <a href="voting.html" class="btn btn-primary">Ver alternativas y votar</a>
+
+      <div class="manual-option" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+        <h3 style="margin: 0 0 0.35rem; font-size: 0.95rem;">¿Organizás vos esta actividad?</h3>
+        <p class="hint" style="margin: 0 0 0.75rem;">Podés sumar una fecha propia como alternativa, dentro de tu política de reprogramación.</p>
+        <div class="form-row two">
+          <div>
+            <label for="manualOptionDate">Fecha y horario</label>
+            <input type="datetime-local" id="manualOptionDate" name="manualOptionDate">
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline" style="margin-top: 0.75rem;">Agregar alternativa</button>
+      </div>
     </section>
 
     <section class="card">

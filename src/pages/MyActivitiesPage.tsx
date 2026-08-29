@@ -195,13 +195,12 @@ export function MyActivitiesPage() {
                   <span className="text-xs font-semibold">{date.getDate()}</span>
                   <div className="mt-1 space-y-1">
                     {events.map((ev) => {
-                      const href = ev.openVotingExternalId
-                        ? `/votings/${ev.openVotingExternalId}`
-                        : `/activities/${ev.externalId}`
+                      // TODO(F-013): cuando exista VotingPage en React, volver a linkear
+                      // a `/votings/${ev.openVotingExternalId}` en vez del detalle.
                       return (
                         <Link
                           key={ev.externalId}
-                          to={href}
+                          to={`/activities/${ev.externalId}`}
                           className={cn(
                             'block rounded px-1 py-0.5 text-[10px] leading-tight hover:bg-muted',
                             ev.role === 'ORGANIZER' ? 'text-brand-blue' : 'text-foreground',
@@ -231,11 +230,7 @@ export function MyActivitiesPage() {
           {items.map((ev) => (
             <li key={ev.externalId}>
               <Link
-                to={
-                  ev.openVotingExternalId
-                    ? `/votings/${ev.openVotingExternalId}`
-                    : `/activities/${ev.externalId}`
-                }
+                to={`/activities/${ev.externalId}`}
                 className="flex flex-col gap-1 rounded-lg border border-border bg-card p-3"
               >
                 <div className="flex items-center gap-2">
