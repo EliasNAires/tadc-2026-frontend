@@ -72,16 +72,21 @@ export function ExplorePage() {
       <Card>
         <CardHeader>
           <CardTitle>Filtros</CardTitle>
-          <CardDescription>type / location / date</CardDescription>
+          <CardDescription>Filtrá por tipo, lugar o fecha.</CardDescription>
         </CardHeader>
         <CardContent>
           <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={handleSearch}>
-            <Input
-              placeholder="Tipo"
+            <select
+              className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
               value={type}
               onChange={(e) => setType(e.target.value)}
               aria-label="Tipo"
-            />
+            >
+              <option value="">Todos los tipos</option>
+              <option value="AIRE_LIBRE">Al aire libre</option>
+              <option value="TECHADA">Techada</option>
+              <option value="MIXTA">Mixta</option>
+            </select>
             <Input
               placeholder="Ubicación"
               value={location}

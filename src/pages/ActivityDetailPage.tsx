@@ -19,8 +19,14 @@ import {
   joinActivity,
   leaveActivity,
 } from '@/lib/api'
-import { formatDateTime } from '@/lib/datetime'
+import { formatDateTime, parseIsoDurationHours, subtractHours } from '@/lib/datetime'
 import type { ActivityDetail, WeatherForecast } from '@/lib/types'
+
+const WEATHER_EVALUATION_LABEL: Record<string, string> = {
+  ACCEPTABLE: 'Acorde',
+  UNACCEPTABLE: 'No acorde',
+  UNAVAILABLE: 'Sin datos disponibles',
+}
 
 export function ActivityDetailPage() {
   const { externalId = '' } = useParams<{ externalId: string }>()
@@ -199,25 +205,38 @@ export function ActivityDetailPage() {
         </CardHeader>
         <CardContent className="grid gap-2 text-sm sm:grid-cols-2">
           <p>
-            Join cierra {activity.joinClosesHoursBefore}h antes · Leave{' '}
-            {activity.leaveClosesHoursBefore}h antes
+            Podés sumarte hasta el{' '}
+            {formatDateTime(subtractHours(activity.scheduledAt, activity.joinClosesHoursBefore))}.
           </p>
           <p>
-            Votación cierra {activity.votingClosesHoursBefore}h antes · Quórum{' '}
-            {activity.requiredQuorum}
+            Podés bajarte hasta el{' '}
+            {formatDateTime(subtractHours(activity.scheduledAt, activity.leaveClosesHoursBefore))}.
+          </p>
+          <p>
+            Si hay votación, podés votar hasta el{' '}
+            {formatDateTime(subtractHours(activity.scheduledAt, activity.votingClosesHoursBefore))} ·
+            Quórum {activity.requiredQuorum}
           </p>
           <p>
             Clima: lluvia ≤{activity.maxRainProbability}% · {activity.minTemperature}–
             {activity.maxTemperature}°C · viento ≤{activity.maxWindSpeed}
           </p>
-          <p>Alerta: {activity.warningAnticipation}</p>
+          <p>
+            {(() => {
+              // TODO(FED-021, pendiente F-012): mientras no exista el monitor de clima,
+              // no podemos anticipar el día/horario concreto del aviso — solo la ventana.
+              const hours = parseIsoDurationHours(activity.warningAnticipation)
+              return hours
+                ? `Te avisamos si el clima empeora, con ${hours} horas de anticipación.`
+                : 'Te avisamos si el clima empeora.'
+            })()}
+          </p>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
           <CardTitle>Pronóstico</CardTitle>
-          <CardDescription>GET /api/activities/{'{externalId}'}/weather</CardDescription>
         </CardHeader>
         <CardContent>
           {weatherError ? (
@@ -226,7 +245,9 @@ export function ActivityDetailPage() {
             <dl className="grid gap-2 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-muted-foreground">Evaluación</dt>
-                <dd className="font-medium">{weather.evaluation}</dd>
+                <dd className="font-medium">
+                  {WEATHER_EVALUATION_LABEL[weather.evaluation] ?? weather.evaluation}
+                </dd>
               </div>
               <div>
                 <dt className="text-muted-foreground">Para</dt>

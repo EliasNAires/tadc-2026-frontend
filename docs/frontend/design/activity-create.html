@@ -132,7 +132,30 @@
       </section>
 
       <section class="card form-group">
-        <h2>4. Reprogramación</h2>
+        <h2>4. Plazos y votación</h2>
+        <div class="form-row two">
+          <div>
+            <label for="joinClosesHoursBefore">Cierre de inscripción (hs antes)</label>
+            <input type="number" id="joinClosesHoursBefore" name="joinClosesHoursBefore" min="1" value="12">
+          </div>
+          <div>
+            <label for="leaveClosesHoursBefore">Cierre de baja (hs antes)</label>
+            <input type="number" id="leaveClosesHoursBefore" name="leaveClosesHoursBefore" min="1" value="6">
+          </div>
+          <div>
+            <label for="votingClosesHoursBefore">Cierre de votación (hs antes)</label>
+            <input type="number" id="votingClosesHoursBefore" name="votingClosesHoursBefore" min="1" value="6">
+          </div>
+          <div>
+            <label for="requiredQuorum">Quórum requerido</label>
+            <input type="number" id="requiredQuorum" name="requiredQuorum" min="1" value="2">
+            <p class="hint">Cantidad mínima de votos para que la votación sea válida.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card form-group">
+        <h2>5. Reprogramación</h2>
         <div class="form-row three">
           <div>
             <label for="maxDaysAfter">Días máx. hacia adelante</label>

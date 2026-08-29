@@ -15,6 +15,22 @@ import { localDateTimeToIso } from '@/lib/datetime'
 const DEFAULT_LAT = -34.6037
 const DEFAULT_LNG = -58.3816
 
+/**
+ * Geocoding interino (FED-022): mientras F-010 no integre un mapa real (Leaflet, ya
+ * diseñado en FED-015), derivamos coordenadas de forma determinística a partir del
+ * nombre del lugar para que actividades en lugares distintos no queden todas ancladas
+ * al mismo punto. No reemplaza el mapa real, que sigue siendo el objetivo de F-010.
+ */
+function deterministicGeocode(locationName: string): { lat: number; lng: number } {
+  let hash = 0
+  for (let i = 0; i < locationName.length; i++) {
+    hash = (hash * 31 + locationName.charCodeAt(i)) | 0
+  }
+  const latOffset = ((Math.abs(hash) % 1000) / 1000 - 0.5) * 0.8
+  const lngOffset = ((Math.abs(hash >> 8) % 1000) / 1000 - 0.5) * 0.8
+  return { lat: DEFAULT_LAT + latOffset, lng: DEFAULT_LNG + lngOffset }
+}
+
 export function CreateActivityPage() {
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
@@ -22,7 +38,7 @@ export function CreateActivityPage() {
 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  const [activityType, setActivityType] = useState('OUTDOOR')
+  const [activityType, setActivityType] = useState('AIRE_LIBRE')
   const [scheduledAtLocal, setScheduledAtLocal] = useState('')
   const [minParticipants, setMinParticipants] = useState(2)
   const [maxParticipants, setMaxParticipants] = useState(12)
@@ -48,13 +64,16 @@ export function CreateActivityPage() {
   const [allowedTo, setAllowedTo] = useState('20:00')
 
   function pinMapPlaceholder() {
-    // Placeholder de mapa: fija coords por defecto (CABA) sin mostrar lat/lng
-    setLatitude(DEFAULT_LAT)
-    setLongitude(DEFAULT_LNG)
-    setCoordsReady(true)
-    if (!locationName.trim()) {
-      setLocationName('Buenos Aires')
+    // Placeholder de mapa (FED-022): coords derivadas del nombre del lugar, sin mostrar lat/lng
+    const trimmed = locationName.trim()
+    if (!trimmed) {
+      setError('Escribí el nombre del lugar antes de fijar el punto en el mapa.')
+      return
     }
+    const { lat, lng } = deterministicGeocode(trimmed)
+    setLatitude(lat)
+    setLongitude(lng)
+    setCoordsReady(true)
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -62,6 +81,14 @@ export function CreateActivityPage() {
     setError(null)
     if (!coordsReady) {
       setError('Elegí un punto en el mapa (placeholder) antes de publicar.')
+      return
+    }
+    // Validación cliente (ADR-035): mismo rango que valida el backend, solo para dar
+    // feedback inmediato sin esperar el 400 — el backend sigue siendo quien lo garantiza.
+    if (requiredQuorum < minParticipants || requiredQuorum > maxParticipants) {
+      setError(
+        `El quórum requerido debe estar entre ${minParticipants} y ${maxParticipants}.`,
+      )
       return
     }
     setSubmitting(true)
@@ -136,12 +163,17 @@ export function CreateActivityPage() {
               <label htmlFor="activityType" className="text-sm font-medium">
                 Tipo
               </label>
-              <Input
+              <select
                 id="activityType"
+                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
                 value={activityType}
                 onChange={(e) => setActivityType(e.target.value)}
                 required
-              />
+              >
+                <option value="AIRE_LIBRE">Al aire libre</option>
+                <option value="TECHADA">Techada</option>
+                <option value="MIXTA">Mixta</option>
+              </select>
             </div>
             <div className="space-y-1.5">
               <label htmlFor="scheduledAt" className="text-sm font-medium">
@@ -210,7 +242,8 @@ export function CreateActivityPage() {
               aria-label="Mapa de ubicación (placeholder)"
             >
               <p className="text-sm text-muted-foreground">
-                Mapa placeholder — click para fijar coordenadas (ocultas).
+                Escribí el nombre del lugar arriba y fijá el punto — el mapa interactivo
+                llega en una próxima versión.
               </p>
               <Button type="button" variant="outline" onClick={pinMapPlaceholder}>
                 Fijar punto en el mapa
@@ -284,7 +317,7 @@ export function CreateActivityPage() {
             </div>
             <div className="space-y-1.5 sm:col-span-2">
               <label htmlFor="warningAnticipation" className="text-sm font-medium">
-                Anticipación de alerta (ISO-8601 Duration)
+                Avisarme con anticipación de
               </label>
               <select
                 id="warningAnticipation"
@@ -292,9 +325,9 @@ export function CreateActivityPage() {
                 value={warningAnticipation}
                 onChange={(e) => setWarningAnticipation(e.target.value)}
               >
-                <option value="PT12H">PT12H — 12 horas</option>
-                <option value="PT24H">PT24H — 24 horas</option>
-                <option value="PT48H">PT48H — 48 horas</option>
+                <option value="PT12H">12 horas antes</option>
+                <option value="PT24H">24 horas antes</option>
+                <option value="PT48H">48 horas antes</option>
               </select>
             </div>
           </CardContent>
@@ -304,13 +337,14 @@ export function CreateActivityPage() {
           <CardHeader>
             <CardTitle>4. Plazos y votación</CardTitle>
             <CardDescription>
-              joinClosesHoursBefore, leaveClosesHoursBefore, votingClosesHoursBefore, requiredQuorum
+              Definí cuándo se cierran la inscripción, la baja y la votación, y cuántos
+              votos hacen falta para resolverla.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label htmlFor="joinClosesHoursBefore" className="text-sm font-medium">
-                Cierre join (horas antes)
+                Cierre de inscripción (hs antes)
               </label>
               <Input
                 id="joinClosesHoursBefore"
@@ -323,7 +357,7 @@ export function CreateActivityPage() {
             </div>
             <div className="space-y-1.5">
               <label htmlFor="leaveClosesHoursBefore" className="text-sm font-medium">
-                Cierre leave (horas antes)
+                Cierre de baja (hs antes)
               </label>
               <Input
                 id="leaveClosesHoursBefore"
@@ -336,7 +370,7 @@ export function CreateActivityPage() {
             </div>
             <div className="space-y-1.5">
               <label htmlFor="votingClosesHoursBefore" className="text-sm font-medium">
-                Cierre votación (horas antes)
+                Cierre de votación (hs antes)
               </label>
               <Input
                 id="votingClosesHoursBefore"
@@ -349,16 +383,21 @@ export function CreateActivityPage() {
             </div>
             <div className="space-y-1.5">
               <label htmlFor="requiredQuorum" className="text-sm font-medium">
-                Quórum absoluto
+                Quórum requerido
               </label>
               <Input
                 id="requiredQuorum"
                 type="number"
-                min={1}
+                min={minParticipants}
+                max={maxParticipants}
                 value={requiredQuorum}
                 onChange={(e) => setRequiredQuorum(Number(e.target.value))}
                 required
               />
+              <p className="text-xs text-muted-foreground">
+                Cantidad mínima de votos para que la votación sea válida. Entre{' '}
+                {minParticipants} y {maxParticipants} (mín. y máx. de participantes).
+              </p>
             </div>
           </CardContent>
         </Card>

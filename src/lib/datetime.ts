@@ -48,3 +48,14 @@ export function sameDay(a: Date, b: Date): boolean {
 export function monthLabel(date: Date): string {
   return new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric' }).format(date)
 }
+
+/** scheduledAt (ISO) menos N horas → ISO. Para mostrar plazos como fecha/hora concreta (FED-021). */
+export function subtractHours(iso: string, hours: number): string {
+  return new Date(new Date(iso).getTime() - hours * 60 * 60 * 1000).toISOString()
+}
+
+/** Duración ISO-8601 simple tipo "PT24H" → horas. Devuelve null si no matchea el formato esperado. */
+export function parseIsoDurationHours(duration: string): number | null {
+  const match = /^PT(\d+)H$/.exec(duration)
+  return match ? Number(match[1]) : null
+}

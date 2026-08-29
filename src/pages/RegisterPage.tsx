@@ -68,7 +68,7 @@ export function RegisterPage() {
           <CardHeader>
             <CardTitle>Crear cuenta</CardTitle>
             <CardDescription>
-              Completá tu perfil. No hay opción de administrador en el registro.
+              Completá tu perfil para empezar a usar PlanCast.
             </CardDescription>
           </CardHeader>
           <CardContent>
