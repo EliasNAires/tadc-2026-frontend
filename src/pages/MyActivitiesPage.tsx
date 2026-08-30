@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ActivityCard } from '@/components/ActivityCard'
 import { StatusBadge, statusLabel } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { getApiErrorMessage, getMyActivities } from '@/lib/api'
@@ -323,49 +324,16 @@ export function MyActivitiesPage() {
           ) : (
             <div className="grid gap-3 sm:grid-cols-1 md:grid-cols-2">
               {sortedListItems.map((ev) => (
-                <div
+                <ActivityCard
                   key={ev.externalId}
-                  className="flex flex-col justify-between rounded-lg border border-border bg-card p-4 shadow-sm transition-all hover:border-primary/40 hover:shadow-md"
-                >
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <StatusBadge status={ev.status} />
-                        <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                          {roleLabel(ev.role)}
-                        </span>
-                      </div>
-                      {ev.openVotingExternalId ? (
-                        <span className="animate-pulse text-xs font-semibold text-primary">
-                          🗳️ Votación abierta
-                        </span>
-                      ) : null}
-                    </div>
-
-                    <h3 className="text-base font-bold text-brand-navy">
-                      <Link
-                        to={`/activities/${ev.externalId}`}
-                        className="hover:underline hover:text-primary"
-                      >
-                        {ev.title}
-                      </Link>
-                    </h3>
-
-                    <div className="space-y-1 text-xs text-muted-foreground">
-                      <p>🗓️ {formatDateTime(ev.scheduledAt)}</p>
-                      <p>📍 {ev.locationName}</p>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-end border-t border-border/50 pt-3">
-                    <Link
-                      to={`/activities/${ev.externalId}`}
-                      className="text-xs font-semibold text-primary hover:underline"
-                    >
-                      Ver detalle →
-                    </Link>
-                  </div>
-                </div>
+                  externalId={ev.externalId}
+                  title={ev.title}
+                  scheduledAt={ev.scheduledAt}
+                  locationName={ev.locationName}
+                  status={ev.status}
+                  role={ev.role}
+                  openVotingExternalId={ev.openVotingExternalId}
+                />
               ))}
             </div>
           )}

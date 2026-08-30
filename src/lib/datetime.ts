@@ -78,3 +78,32 @@ export function addDays(iso: string, days: number): string {
 export function formatTimeOnly(time: string): string {
   return time.slice(0, 5)
 }
+
+/** Muestra el tiempo restante relativo hasta una fecha límite ISO (ej: "Cierra en 8 horas", "Cierra en 2 días", "Plazo vencido"). */
+export function formatRelativeTime(targetIso: string): string {
+  try {
+    const target = new Date(targetIso).getTime()
+    const now = Date.now()
+    const diffMs = target - now
+
+    if (diffMs <= 0) {
+      return 'Plazo vencido'
+    }
+
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60))
+    const diffDays = Math.floor(diffHours / 24)
+
+    if (diffHours < 24) {
+      if (diffHours === 0) {
+        const diffMins = Math.max(1, Math.floor(diffMs / (1000 * 60)))
+        return diffMins === 1 ? 'Cierra en 1 minuto' : `Cierra en ${diffMins} minutos`
+      }
+      return diffHours === 1 ? 'Cierra en 1 hora' : `Cierra en ${diffHours} horas`
+    }
+
+    return diffDays === 1 ? 'Cierra en 1 día' : `Cierra en ${diffDays} días`
+  } catch {
+    return targetIso
+  }
+}
+
