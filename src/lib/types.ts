@@ -84,6 +84,7 @@ export type ActivityDetail = {
   organizerExternalId: string
   organizerUsername: string
   participantsCount: number
+  currentUserParticipant: boolean
   createdAt: string
   updatedAt: string
 }

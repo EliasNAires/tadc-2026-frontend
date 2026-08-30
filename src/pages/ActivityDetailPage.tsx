@@ -62,8 +62,11 @@ export function ActivityDetailPage() {
   const [manualOptionBusy, setManualOptionBusy] = useState(false)
   const [manualOptionError, setManualOptionError] = useState<string | null>(null)
 
-  const isOrganizer =
-    Boolean(user?.externalId) && activity?.organizerExternalId === user?.externalId
+  const isOrganizer = Boolean(
+    user?.externalId &&
+    activity?.organizerExternalId &&
+    activity.organizerExternalId.toLowerCase() === user.externalId.toLowerCase()
+  );
 
   async function load() {
     if (!externalId) return
@@ -72,9 +75,7 @@ export function ActivityDetailPage() {
     try {
       const detail = await getActivity(externalId)
       setActivity(detail)
-      if (user?.externalId && detail.organizerExternalId === user.externalId) {
-        setIsParticipant(true)
-      }
+      setIsParticipant(Boolean(detail.currentUserParticipant))
     } catch (err) {
       setError(getApiErrorMessage(err, 'No se pudo cargar la actividad'))
       setActivity(null)
