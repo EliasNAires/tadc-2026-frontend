@@ -71,7 +71,7 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 ## FED-013 — Auth split, calendario home y navbar PlanCast
 
 - **Fecha:** 2026-08-20
-- **Estado:** aceptada
+- **Estado:** aceptada (el calendario de la home queda reemplazado por FED-029; el resto sigue vigente)
 - **Pantallas afectadas:** `login.html`, `register.html`, `my-activities.html`, navbar global
 - **Contexto:** Se requiere identidad visual fuerte en auth y home tipo calendario.
 - **Decisión:**
@@ -362,3 +362,39 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
   - Delimitar el alcance: este compose es el entorno de desarrollo local del frontend. El stack E2 con MongoDB sigue siendo el `spring-boot-app/compose.yaml` del backend, que sí define el servicio `mongo` y pasa `SPRING_MONGODB_URI`.
 - **Trazabilidad:** `compose.yaml`; backend `application-dev.properties` / `application-prod.properties`, `spring-boot-app/compose.yaml`, `Dockerfile`; ADR-026 (MongoDB en E2), ADR-042 (secreto JWT por perfil).
 - **Alternativas descartadas:** Agregar un servicio `mongo` a este compose y pisar `SPRING_MONGODB_URI` (duplicaría el stack E2 que el backend ya define, y este repo no es el dueño de esa infraestructura); dejar `prod` y documentar el requisito de una Mongo externa (mantiene un compose que no levanta por sí solo).
+
+---
+
+## FED-028 — Login por email y signup mínimo con username derivado
+
+- **Fecha:** 2026-08-30
+- **Estado:** aceptada
+- **Pantallas afectadas:** `LoginPage.tsx`, `RegisterPage.tsx`, `AuthProvider.tsx`, `Header.tsx`, `apiClient.ts`, `api.ts`, `types.ts`, `lib/email.ts` (nuevo)
+- **Contexto:** La SPA seguía el contrato viejo de auth: login por `username`, `POST /api/auth/register` con cuatro campos obligatorios (`username`, `password`, `phone`, `email`) y un flag booleano `admin`. El backend ya avanzó: ADR-027 pasó el login a `email` + contraseña, ADR-039 renombró el alta a `POST /api/auth/signup` con body `{ email, password }` y derivó el `username` de la parte anterior a la `@`, ADR-038 reemplazó `admin` por un enum `role` (`USER` / `ADMIN`), ADR-037 dejó el `id` (UUID) como identificador del usuario, y ADR-040 vació el JWT a `sub`, `role` e `iat`. Con el contrato viejo, la SPA no podía autenticar contra el backend actual.
+- **Decisión:**
+  - **Login** pide **email + contraseña**, manteniendo el layout brand-split de FED-013 (panel de degradé con logo a la izquierda, formulario a la derecha). El email se normaliza con `trim().toLowerCase()` antes de enviarlo, igual que hace el backend, para que el casing no cambie el resultado.
+  - **Signup** pide **email + contraseña**; el `username` no se pide más porque el backend lo deriva.
+  - **Validación mínima de formato de email** en el front (`lib/email.ts`), con un único propósito: poder anticipar en pantalla el username derivado (“Tu nombre visible va a ser …”) sin arriesgarse a mostrar algo distinto de lo que va a guardar el backend. El backend sigue sin validar formato a propósito (ADR-039); esta validación es de UX, no de dominio, y por eso es deliberadamente laxa (`algo@algo.tld`).
+  - **Teléfono opcional** en el alta: se mantiene el campo con el patrón E.164 pero sin `required`, y solo se envía cuando el usuario lo completa. Ver la limitación en Consecuencias.
+  - El perfil devuelto por login/signup se **guarda en `localStorage`** (`plancast.user`) junto al token, porque ADR-040 sacó `username` y `email` del JWT y el header los necesita después de recargar. Se limpia en el logout y en el 401 del interceptor.
+  - `Header` decide el link de Admin por `role === 'ADMIN'` (expuesto como `isAdmin` en el contexto de auth), no por el flag `admin`.
+- **Consecuencias:** `UserResponse` pasa a `{ id, username, email, role }`; desaparecen `externalId`, `phone` y `admin` del tipo. `registerRequest` se renombra a `signupRequest` y apunta a `/api/auth/signup`. Como efecto colateral del cambio de identificador, `ActivityDetail.organizerExternalId` se renombra a `organizerId` (el backend ya expone `organizerId`), que era lo que usaba la comprobación de organizador en `ActivityDetailPage`. **El teléfono todavía no se persiste:** `SignupRequest` en el backend solo acepta `email` y `password`, así que el valor se descarta silenciosamente; queda pendiente el endpoint de perfil que ADR-039 anticipa para poder completarlo.
+- **Trazabilidad:** ADR-027 (login por email), ADR-039 (signup mínimo, username derivado, phone opcional), ADR-038 (`role` en vez de `admin`), ADR-037 (`id` UUID del usuario), ADR-040 (claims del JWT); FED-013 (layout de auth, que se mantiene).
+- **Alternativas descartadas:** Sacar el campo de teléfono del alta, en línea estricta con ADR-039 (se mantiene visible y opcional por pedido de producto, aceptando que hoy no se guarda); pedir confirmación de contraseña o validar el email con un regex estricto (falsos negativos, y el backend no valida formato); recuperar el `username` decodificando el JWT (ADR-040 ya no lo incluye, de ahí el perfil en `localStorage`).
+
+---
+
+## FED-029 — Mis Actividades como lista cronológica centrada (reemplaza el calendario de FED-013)
+
+- **Fecha:** 2026-08-30
+- **Estado:** aceptada
+- **Pantallas afectadas:** `MyActivitiesPage.tsx`; `my-activities.html` (mock, queda desactualizado)
+- **Contexto:** FED-013 definió la home post-login como un calendario mensual estilo Google Calendar, y FED-019 le sumó un selector Calendario / Lista con la vista de calendario por defecto. En uso, el calendario resultó una manera poco práctica de responder la única pregunta que la pantalla tiene que contestar —"¿qué tengo más próximo?"—: las celdas de día recortaban el título a dos líneas de 10px, el estado y el aviso de votación abierta entraban apenas como texto secundario, y ver la actividad siguiente obligaba a navegar entre meses. La vista de lista, en cambio, reusa `ActivityCard`, que ya muestra estado, rol, fecha, lugar y votación abierta de un vistazo.
+- **Decisión:**
+  - **Eliminar la vista de calendario y el selector de vista.** La pantalla tiene una sola vista: una lista ordenada **ascendente por `scheduledAt`**, de la actividad más próxima a la más lejana. No hay agrupación por día ni por mes: el orden cronológico plano alcanza.
+  - **Una sola columna**, en un contenedor `max-w-3xl` centrado, en vez de la grilla de dos columnas a ancho completo de Explorar. La pantalla es una agenda personal, típicamente corta: una columna angosta se recorre de arriba hacia abajo sin saltar la vista de lado a lado.
+  - **Mantener los filtros de rol y estado** de FED-019 (rol contra la API, estado en cliente), pero alineando su barra al lenguaje visual de la barra de filtros de Explorar (pills, divisor vertical, enlace "Limpiar"), para que las dos pantallas de listado se lean como la misma familia.
+  - Reusar `ActivityCard` sin cambios, para que una actividad se vea igual en Explorar y en Mis Actividades.
+- **Consecuencias:** Desaparecen del código el armado de celdas del calendario, la navegación por mes y la agrupación por día; los helpers `startOfMonth`, `addMonths`, `sameDay`, `monthLabel` y `formatTimeHm` de `lib/datetime.ts` quedan sin uso pero se conservan por si vuelve una vista de calendario. El mock `my-activities.html` queda desalineado con la implementación. Las actividades ya pasadas que sigan activas aparecen arriba de todo, porque el orden es cronológico puro; si molesta, la solución es separarlas en una sección "Pasadas", no cambiar el orden.
+- **Trazabilidad:** Pedido de producto; FED-013 (calendario, reemplazado en este punto), FED-019 (modo lista y filtros), FED-014 (`ActivityCard` compartida con Explorar).
+- **Alternativas descartadas:** Conservar el selector Calendario / Lista con lista por defecto (mantiene el costo de dos vistas para una que ya no se usa); agrupar la lista por día o por mes con encabezados (agrega jerarquía visual que una agenda corta no necesita); reusar la grilla de dos columnas de Explorar (Explorar muestra un catálogo abierto y se beneficia de la densidad; esta pantalla no).

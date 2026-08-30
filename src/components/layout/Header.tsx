@@ -11,7 +11,7 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   )
 
 export function Header() {
-  const { user, isAuthenticated, logout } = useAuth()
+  const { user, isAuthenticated, isAdmin, logout } = useAuth()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -38,7 +38,7 @@ export function Header() {
           <NavLink to="/me/notifications" className={navLinkClass}>
             Notificaciones
           </NavLink>
-          {user?.admin ? (
+          {isAdmin ? (
             <NavLink to="/admin" className={navLinkClass}>
               Admin
             </NavLink>

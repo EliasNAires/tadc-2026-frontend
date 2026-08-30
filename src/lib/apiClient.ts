@@ -1,6 +1,9 @@
 import axios from 'axios'
 
+import type { UserResponse } from '@/lib/types'
+
 const TOKEN_KEY = 'plancast.jwt'
+const USER_KEY = 'plancast.user'
 
 export function getStoredToken(): string | null {
   return localStorage.getItem(TOKEN_KEY)
@@ -12,6 +15,29 @@ export function setStoredToken(token: string): void {
 
 export function clearStoredToken(): void {
   localStorage.removeItem(TOKEN_KEY)
+}
+
+/**
+ * ADR-040 dejó el JWT con solo `sub`, `role` e `iat`: el `username` y el `email` ya no
+ * viajan en el token, así que el perfil que devuelve el login/signup se guarda aparte
+ * para que el header siga mostrando el usuario después de recargar la página.
+ */
+export function getStoredUser(): UserResponse | null {
+  const raw = localStorage.getItem(USER_KEY)
+  if (!raw) return null
+  try {
+    return JSON.parse(raw) as UserResponse
+  } catch {
+    return null
+  }
+}
+
+export function setStoredUser(user: UserResponse): void {
+  localStorage.setItem(USER_KEY, JSON.stringify(user))
+}
+
+export function clearStoredUser(): void {
+  localStorage.removeItem(USER_KEY)
 }
 
 /** Empty = same origin (Nginx / Vite proxy). Optional: http://localhost:8080 */
@@ -37,6 +63,7 @@ apiClient.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       clearStoredToken()
+      clearStoredUser()
       if (window.location.pathname !== '/login') {
         window.location.assign('/login')
       }

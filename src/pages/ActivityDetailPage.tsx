@@ -113,9 +113,9 @@ export function ActivityDetailPage() {
   const [manualOptionError, setManualOptionError] = useState<string | null>(null)
 
   const isOrganizer = Boolean(
-    user?.externalId &&
-      activity?.organizerExternalId &&
-      activity.organizerExternalId.toLowerCase() === user.externalId.toLowerCase()
+    user?.id &&
+      activity?.organizerId &&
+      activity.organizerId.toLowerCase() === user.id.toLowerCase()
   )
 
   async function load() {
@@ -156,7 +156,7 @@ export function ActivityDetailPage() {
   useEffect(() => {
     void load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [externalId, user?.externalId])
+  }, [externalId, user?.id])
 
   async function handleJoin() {
     setActionError(null)

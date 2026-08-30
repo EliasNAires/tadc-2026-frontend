@@ -34,18 +34,22 @@ export function getApiErrorCode(error: unknown): string | undefined {
   return undefined
 }
 
-export async function loginRequest(username: string, password: string): Promise<TokenResponse> {
-  const { data } = await apiClient.post<TokenResponse>('/api/auth/login', { username, password })
+export async function loginRequest(email: string, password: string): Promise<TokenResponse> {
+  const { data } = await apiClient.post<TokenResponse>('/api/auth/login', { email, password })
   return data
 }
 
-export async function registerRequest(body: {
-  username: string
-  password: string
-  phone: string
+/**
+ * Alta de usuario (ADR-039): el endpoint es `signup` y el body solo lleva email y contraseña.
+ * `phone` se manda cuando el usuario lo completa, pero hoy el backend lo descarta: no forma
+ * parte de `SignupRequest` y todavía no hay endpoint de perfil para cargarlo.
+ */
+export async function signupRequest(body: {
   email: string
+  password: string
+  phone?: string
 }): Promise<TokenResponse> {
-  const { data } = await apiClient.post<TokenResponse>('/api/auth/register', body)
+  const { data } = await apiClient.post<TokenResponse>('/api/auth/signup', body)
   return data
 }
 

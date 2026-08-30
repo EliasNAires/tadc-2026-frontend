@@ -10,7 +10,8 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { getApiErrorMessage, registerRequest } from '@/lib/api'
+import { getApiErrorMessage, signupRequest } from '@/lib/api'
+import { deriveUsernameFromEmail, isValidEmail, normalizeEmail } from '@/lib/email'
 
 export function RegisterPage() {
   const { login } = useAuth()
@@ -18,30 +19,34 @@ export function RegisterPage() {
   const [searchParams] = useSearchParams()
   const redirect = searchParams.get('redirect') || '/'
 
-  const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [phone, setPhone] = useState('')
-  const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+
+  // El backend deriva el username de lo anterior a la `@` (ADR-039); lo anticipamos acá.
+  const derivedUsername = deriveUsernameFromEmail(email)
+  const emailTouched = email.trim().length > 0
+  const emailInvalid = emailTouched && !isValidEmail(email)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
+    if (!isValidEmail(email)) {
+      setError('Ingresá un email válido, por ejemplo vos@ejemplo.com')
+      return
+    }
     setSubmitting(true)
     try {
-      // Registro nunca envía admin (siempre false en backend)
-      const data = await registerRequest({
-        username: username.trim(),
+      // El rol lo fija el backend (siempre USER en el alta, ADR-038).
+      const trimmedPhone = phone.trim()
+      const data = await signupRequest({
+        email: normalizeEmail(email),
         password,
-        phone: phone.trim(),
-        email: email.trim(),
+        ...(trimmedPhone ? { phone: trimmedPhone } : {}),
       })
-      login(data.token, {
-        externalId: data.user.externalId,
-        username: data.user.username,
-        admin: data.user.admin,
-      })
+      login(data.token, data.user)
       navigate(redirect, { replace: true })
     } catch (err) {
       setError(getApiErrorMessage(err, 'No se pudo registrar'))
@@ -68,23 +73,39 @@ export function RegisterPage() {
           <CardHeader>
             <CardTitle>Crear cuenta</CardTitle>
             <CardDescription>
-              Completá tu perfil para empezar a usar PlanCast.
+              Con tu email y una contraseña alcanza para empezar a usar PlanCast.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
               <div className="space-y-1.5">
-                <label htmlFor="username" className="text-sm font-medium">
-                  Usuario
+                <label htmlFor="email" className="text-sm font-medium">
+                  Email
                 </label>
                 <Input
-                  id="username"
-                  name="username"
-                  autoComplete="username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="vos@ejemplo.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  aria-invalid={emailInvalid || undefined}
+                  aria-describedby="email-hint"
                   required
                 />
+                <p
+                  id="email-hint"
+                  className={
+                    emailInvalid ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'
+                  }
+                >
+                  {emailInvalid
+                    ? 'Ingresá un email válido, por ejemplo vos@ejemplo.com'
+                    : derivedUsername
+                      ? `Tu nombre visible va a ser “${derivedUsername}”.`
+                      : 'Tu nombre visible se arma con lo que va antes de la @.'}
+                </p>
               </div>
               <div className="space-y-1.5">
                 <label htmlFor="password" className="text-sm font-medium">
@@ -103,32 +124,18 @@ export function RegisterPage() {
               </div>
               <div className="space-y-1.5">
                 <label htmlFor="phone" className="text-sm font-medium">
-                  Teléfono (E.164)
+                  Teléfono <span className="text-muted-foreground">(opcional)</span>
                 </label>
                 <Input
                   id="phone"
                   name="phone"
                   type="tel"
+                  autoComplete="tel"
                   placeholder="+5491112345678"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   pattern="^\+[1-9]\d{6,14}$"
                   title="Formato internacional, ej. +5491112345678"
-                  required
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label htmlFor="email" className="text-sm font-medium">
-                  Email
-                </label>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
                 />
               </div>
               {error ? (

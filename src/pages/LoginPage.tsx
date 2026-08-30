@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { getApiErrorMessage, loginRequest } from '@/lib/api'
+import { normalizeEmail } from '@/lib/email'
 
 export function LoginPage() {
   const { login } = useAuth()
@@ -18,7 +19,7 @@ export function LoginPage() {
   const [searchParams] = useSearchParams()
   const redirect = searchParams.get('redirect') || '/'
 
-  const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -28,12 +29,8 @@ export function LoginPage() {
     setError(null)
     setSubmitting(true)
     try {
-      const data = await loginRequest(username.trim(), password)
-      login(data.token, {
-        externalId: data.user.externalId,
-        username: data.user.username,
-        admin: data.user.admin,
-      })
+      const data = await loginRequest(normalizeEmail(email), password)
+      login(data.token, data.user)
       navigate(redirect, { replace: true })
     } catch (err) {
       setError(getApiErrorMessage(err, 'No se pudo iniciar sesión'))
@@ -59,20 +56,22 @@ export function LoginPage() {
         <Card className="w-full max-w-md border-0 shadow-none">
           <CardHeader>
             <CardTitle>Ingresar</CardTitle>
-            <CardDescription>Usá tu usuario y contraseña de PlanCast.</CardDescription>
+            <CardDescription>Usá tu email y contraseña de PlanCast.</CardDescription>
           </CardHeader>
           <CardContent>
             <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
               <div className="space-y-1.5">
-                <label htmlFor="username" className="text-sm font-medium">
-                  Usuario
+                <label htmlFor="email" className="text-sm font-medium">
+                  Email
                 </label>
                 <Input
-                  id="username"
-                  name="username"
-                  autoComplete="username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="vos@ejemplo.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   required
                 />
               </div>

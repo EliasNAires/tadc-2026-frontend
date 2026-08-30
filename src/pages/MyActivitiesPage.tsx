@@ -1,57 +1,27 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ActivityCard } from '@/components/ActivityCard'
-import { statusLabel } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { getApiErrorMessage, getMyActivities } from '@/lib/api'
-import {
-  addMonths,
-  formatTimeHm,
-  monthLabel,
-  sameDay,
-  startOfMonth,
-} from '@/lib/datetime'
 import { cn } from '@/lib/utils'
 import type { MyActivityItem } from '@/lib/types'
 
-type ViewMode = 'calendar' | 'list'
 type RoleFilter = 'all' | 'organizer' | 'participant'
-type StatusFilter = 'active' | 'all' | 'PROPUESTA' | 'CONFIRMADA' | 'REPROGRAMADA' | 'CANCELADA' | 'FINALIZADA'
-
-function roleLabel(role: MyActivityItem['role']): string {
-  return role === 'ORGANIZER' ? 'Organizo' : 'Participo'
-}
-
-function buildCalendarCells(month: Date) {
-  const first = startOfMonth(month)
-  const startOffset = (first.getDay() + 6) % 7 // Monday = 0
-  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
-  const cells: Array<{ date: Date; inMonth: boolean }> = []
-
-  for (let i = 0; i < startOffset; i++) {
-    const d = new Date(month.getFullYear(), month.getMonth(), 1 - (startOffset - i))
-    cells.push({ date: d, inMonth: false })
-  }
-  for (let day = 1; day <= daysInMonth; day++) {
-    cells.push({ date: new Date(month.getFullYear(), month.getMonth(), day), inMonth: true })
-  }
-  while (cells.length % 7 !== 0) {
-    const last = cells[cells.length - 1]!.date
-    const next = new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1)
-    cells.push({ date: next, inMonth: false })
-  }
-  return cells
-}
+type StatusFilter =
+  | 'active'
+  | 'all'
+  | 'PROPUESTA'
+  | 'CONFIRMADA'
+  | 'REPROGRAMADA'
+  | 'CANCELADA'
+  | 'FINALIZADA'
 
 export function MyActivitiesPage() {
-  const [viewMode, setViewMode] = useState<ViewMode>('calendar')
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('active')
-  const [month, setMonth] = useState(() => startOfMonth(new Date()))
   const [items, setItems] = useState<MyActivityItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const today = useMemo(() => new Date(), [])
 
   useEffect(() => {
     let cancelled = false
@@ -76,48 +46,31 @@ export function MyActivitiesPage() {
     }
   }, [roleFilter])
 
-  const filteredItems = useMemo(() => {
-    return items.filter((item) => {
-      if (statusFilter === 'active') {
-        return item.status !== 'CANCELADA' && item.status !== 'FINALIZADA'
-      }
-      if (statusFilter === 'all') {
-        return true
-      }
-      return item.status === statusFilter
-    })
+  /** Orden único: de la más próxima a la más lejana (ascendente por `scheduledAt`). */
+  const visibleItems = useMemo(() => {
+    return items
+      .filter((item) => {
+        if (statusFilter === 'active') {
+          return item.status !== 'CANCELADA' && item.status !== 'FINALIZADA'
+        }
+        if (statusFilter === 'all') {
+          return true
+        }
+        return item.status === statusFilter
+      })
+      .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
   }, [items, statusFilter])
 
-  const sortedListItems = useMemo(() => {
-    return [...filteredItems].sort(
-      (a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()
-    )
-  }, [filteredItems])
-
-  const cells = useMemo(() => buildCalendarCells(month), [month])
-
-  const byDay = useMemo(() => {
-    const map = new Map<string, MyActivityItem[]>()
-    for (const item of filteredItems) {
-      const d = new Date(item.scheduledAt)
-      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
-      const list = map.get(key) ?? []
-      list.push(item)
-      map.set(key, list)
-    }
-    return map
-  }, [filteredItems])
-
-  function dayKey(date: Date): string {
-    return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
-  }
+  const hasFilters = statusFilter !== 'all' || roleFilter !== 'all'
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-brand-navy">Mis actividades</h1>
-          <p className="text-muted-foreground">Tu calendario y lista de actividades en PlanCast.</p>
+          <p className="text-muted-foreground">
+            Tus actividades ordenadas de la más próxima a la más lejana.
+          </p>
         </div>
         <Link
           to="/activities/new"
@@ -127,215 +80,107 @@ export function MyActivitiesPage() {
         </Link>
       </div>
 
-      {/* Control Bar: View Switcher & Filters */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-card p-4 shadow-sm">
-        <div className="flex flex-wrap items-center gap-4">
-          {/* View Mode Switcher */}
-          <div className="flex rounded-md border border-border bg-muted p-1">
+      <div className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-xs">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="font-semibold text-slate-500">Rol:</span>
+          {(
+            [
+              ['all', 'Todas'],
+              ['organizer', 'Organizo'],
+              ['participant', 'Participo'],
+            ] as const
+          ).map(([value, label]) => (
             <button
+              key={value}
               type="button"
               className={cn(
-                'rounded px-3 py-1 text-xs font-semibold transition-colors',
-                viewMode === 'calendar'
-                  ? 'bg-background text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
+                'rounded-lg border px-3 py-1 text-xs font-medium transition-colors cursor-pointer',
+                roleFilter === value
+                  ? 'border-primary bg-primary text-primary-foreground font-semibold shadow-2xs'
+                  : 'border-border bg-background text-muted-foreground hover:bg-muted'
               )}
-              onClick={() => setViewMode('calendar')}
+              onClick={() => setRoleFilter(value)}
             >
-              📅 Calendario
+              {label}
             </button>
-            <button
-              type="button"
-              className={cn(
-                'rounded px-3 py-1 text-xs font-semibold transition-colors',
-                viewMode === 'list'
-                  ? 'bg-background text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-              onClick={() => setViewMode('list')}
-            >
-              📋 Lista
-            </button>
-          </div>
-
-          {/* Role Filter */}
-          <div className="flex items-center gap-1.5 text-xs">
-            <span className="font-medium text-muted-foreground">Rol:</span>
-            {(
-              [
-                ['all', 'Todas'],
-                ['organizer', 'Organizo'],
-                ['participant', 'Participo'],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                className={cn(
-                  'rounded-md border px-2.5 py-1 text-xs font-medium transition-colors',
-                  roleFilter === value
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border bg-background text-muted-foreground hover:bg-muted'
-                )}
-                onClick={() => setRoleFilter(value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {/* Status Filter */}
-          <div className="flex items-center gap-1.5 text-xs">
-            <label htmlFor="status-filter" className="font-medium text-muted-foreground">
-              Estado:
-            </label>
-            <select
-              id="status-filter"
-              value={statusFilter}
-              className="rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-              onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-            >
-              <option value="active">Activas</option>
-              <option value="all">Todas</option>
-              <option value="PROPUESTA">Propuesta</option>
-              <option value="CONFIRMADA">Confirmada</option>
-              <option value="REPROGRAMADA">Reprogramada</option>
-              <option value="CANCELADA">Cancelada</option>
-              <option value="FINALIZADA">Finalizada</option>
-            </select>
-          </div>
+          ))}
         </div>
+
+        <div className="hidden h-5 w-px bg-border sm:block" />
+
+        <div className="flex items-center gap-1.5 text-xs">
+          <label htmlFor="status-filter" className="font-semibold text-slate-500">
+            Estado:
+          </label>
+          <select
+            id="status-filter"
+            value={statusFilter}
+            className="h-8 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground shadow-2xs focus:outline-none focus:ring-1 focus:ring-primary"
+            onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+          >
+            <option value="active">Activas</option>
+            <option value="all">Todas</option>
+            <option value="PROPUESTA">Propuesta</option>
+            <option value="CONFIRMADA">Confirmada</option>
+            <option value="REPROGRAMADA">Reprogramada</option>
+            <option value="CANCELADA">Cancelada</option>
+            <option value="FINALIZADA">Finalizada</option>
+          </select>
+        </div>
+
+        {hasFilters ? (
+          <button
+            type="button"
+            className="cursor-pointer px-1 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:ml-auto"
+            onClick={() => {
+              setRoleFilter('all')
+              setStatusFilter('all')
+            }}
+          >
+            Limpiar
+          </button>
+        ) : null}
       </div>
 
-      {/* Main Content Area */}
       {loading ? (
         <p className="py-8 text-center text-sm text-muted-foreground">Cargando actividades…</p>
       ) : error ? (
         <p className="py-8 text-center text-sm text-destructive" role="alert">
           {error}
         </p>
-      ) : viewMode === 'calendar' ? (
-        /* Calendar View */
-        <section className="rounded-lg border border-border bg-card p-4 shadow-sm" aria-label="Calendario">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-label="Mes anterior"
-                onClick={() => setMonth((m) => addMonths(m, -1))}
-              >
-                ‹
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setMonth(startOfMonth(new Date()))}
-              >
-                Hoy
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-label="Mes siguiente"
-                onClick={() => setMonth((m) => addMonths(m, 1))}
-              >
-                ›
-              </Button>
-            </div>
-            <h2 className="text-lg font-semibold capitalize text-brand-navy">{monthLabel(month)}</h2>
-            <div className="w-24" />
-          </div>
-
-          <div className="mb-2 grid grid-cols-7 gap-1 text-center text-xs font-semibold text-muted-foreground">
-            {['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((d) => (
-              <span key={d}>{d}</span>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-7 gap-1">
-            {cells.map(({ date, inMonth }) => {
-              const events = byDay.get(dayKey(date)) ?? []
-              const isToday = sameDay(date, today)
-              return (
-                <div
-                  key={date.toISOString()}
-                  className={cn(
-                    'min-h-24 rounded-md border border-border/70 p-1.5',
-                    !inMonth && 'bg-muted/30 text-muted-foreground',
-                    isToday && 'border-primary bg-primary/5'
-                  )}
-                >
-                  <span className="text-xs font-semibold">{date.getDate()}</span>
-                  <div className="mt-1 space-y-1">
-                    {events.map((ev) => {
-                      return (
-                        <Link
-                          key={ev.externalId}
-                          to={`/activities/${ev.externalId}`}
-                          className={cn(
-                            'block rounded px-1 py-0.5 text-[10px] leading-tight hover:bg-muted',
-                            ev.role === 'ORGANIZER' ? 'text-brand-blue' : 'text-foreground'
-                          )}
-                          title={`${ev.title} — ${roleLabel(ev.role)} · ${statusLabel(ev.status)}`}
-                        >
-                          <span className="font-semibold">
-                            {formatTimeHm(ev.scheduledAt)} {ev.title}
-                          </span>
-                          <span className="block text-muted-foreground">
-                            {roleLabel(ev.role)} · {statusLabel(ev.status)}
-                            {ev.openVotingExternalId ? ' · Votar' : ''}
-                          </span>
-                        </Link>
-                      )
-                    })}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </section>
+      ) : visibleItems.length === 0 ? (
+        <div className="rounded-xl border border-border bg-card p-8 text-center shadow-xs">
+          <p className="text-sm text-muted-foreground">
+            No se encontraron actividades con los filtros seleccionados.
+          </p>
+          {hasFilters ? (
+            <Button
+              type="button"
+              variant="link"
+              className="mt-2 text-xs"
+              onClick={() => {
+                setRoleFilter('all')
+                setStatusFilter('all')
+              }}
+            >
+              Limpiar filtros
+            </Button>
+          ) : null}
+        </div>
       ) : (
-        /* List View */
         <section aria-label="Lista de actividades" className="space-y-3">
-          {sortedListItems.length === 0 ? (
-            <div className="rounded-lg border border-border bg-card p-8 text-center">
-              <p className="text-sm text-muted-foreground">
-                No se encontraron actividades con los filtros seleccionados.
-              </p>
-              {statusFilter !== 'all' || roleFilter !== 'all' ? (
-                <Button
-                  type="button"
-                  variant="link"
-                  className="mt-2 text-xs"
-                  onClick={() => {
-                    setStatusFilter('all')
-                    setRoleFilter('all')
-                  }}
-                >
-                  Limpiar filtros
-                </Button>
-              ) : null}
-            </div>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-1 md:grid-cols-2">
-              {sortedListItems.map((ev) => (
-                <ActivityCard
-                  key={ev.externalId}
-                  externalId={ev.externalId}
-                  title={ev.title}
-                  scheduledAt={ev.scheduledAt}
-                  locationName={ev.locationName}
-                  status={ev.status}
-                  role={ev.role}
-                  openVotingExternalId={ev.openVotingExternalId}
-                />
-              ))}
-            </div>
-          )}
+          {visibleItems.map((item) => (
+            <ActivityCard
+              key={item.externalId}
+              externalId={item.externalId}
+              title={item.title}
+              scheduledAt={item.scheduledAt}
+              locationName={item.locationName}
+              status={item.status}
+              role={item.role}
+              openVotingExternalId={item.openVotingExternalId}
+            />
+          ))}
         </section>
       )}
     </div>

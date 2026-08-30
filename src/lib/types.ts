@@ -3,12 +3,14 @@ export type ApiErrorBody = {
   message?: string
 }
 
+export type Role = 'USER' | 'ADMIN'
+
+/** ADR-039 / ADR-038: el usuario se identifica por `id` (UUID) y el rol reemplaza al flag `admin`. */
 export type UserResponse = {
-  externalId: string
+  id: string
   username: string
-  phone: string
   email: string
-  admin: boolean
+  role: Role
 }
 
 export type TokenResponse = {
@@ -83,7 +85,7 @@ export type ActivityDetail = {
   maxDaysAfter: number
   allowedFrom: string
   allowedTo: string
-  organizerExternalId: string
+  organizerId: string
   organizerUsername: string
   participantsCount: number
   currentUserParticipant: boolean
