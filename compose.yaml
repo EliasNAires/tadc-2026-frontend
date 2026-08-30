@@ -1,5 +1,9 @@
 # Local stack: API (backend image) + frontend (Nginx + SPA)
 # Build context for api: ../tadc-2026/spring-boot-app (override if needed)
+#
+# Perfil dev (FED-027): persistencia en memoria, sin MongoDB. El secreto JWT lo
+# aporta application-dev.properties. Para el stack E2 con Mongo, usar el
+# compose del backend (spring-boot-app/compose.yaml), que sí define el servicio.
 services:
   api:
     build:
@@ -8,8 +12,8 @@ services:
       - "${SERVER_PORT:-8080}:8080"
     environment:
       SERVER_PORT: 8080
-      SPRING_PROFILES_ACTIVE: prod
-      PLANCAST_JWT_SECRET: ${PLANCAST_JWT_SECRET:-change-me-in-dev-only}
+      # dev pisa el ENV SPRING_PROFILES_ACTIVE=prod del Dockerfile del backend
+      SPRING_PROFILES_ACTIVE: dev
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/actuator/health"]
       interval: 10s

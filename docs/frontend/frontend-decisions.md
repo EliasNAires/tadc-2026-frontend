@@ -347,3 +347,18 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
   - Votación modal / inline dentro de `ActivityDetailPage`: descartada para respetar la decisión FED-007 (`voting.html`), ofreciendo un espacio limpio dedicado al quórum y desglose de resultados.
   - Ocultar la opción `KEEP` ("Mantener fecha original"): descartada porque el modelo de negocio y el contrato backend exigen permitir votar por mantener la fecha planificada.
 
+
+---
+
+## FED-027 — Compose local del frontend con perfil `dev` (sin MongoDB)
+
+- **Fecha:** 2026-08-30
+- **Pantallas afectadas:** ninguna (infraestructura local: `compose.yaml`)
+- **Estado:** aceptada
+- **Contexto:** El `compose.yaml` de este repo levanta el stack local completo (API del backend + SPA servida por Nginx) y arrancaba la API con `SPRING_PROFILES_ACTIVE: prod`. Ese perfil existe en el backend, pero fuerza `plancast.persistence=mongodb` con `spring.mongodb.uri` apuntando por defecto a `localhost:27017`, y este compose no define ningún servicio de MongoDB: dentro del contenedor de la API no hay base a la que conectarse. El fallo además quedaba oculto, porque `management.health.mongodb.enabled=false` hace que `/actuator/health` responda `UP` igual, el healthcheck pase y el frontend arranque — los errores aparecían recién en el primer request que tocaba la base. A esto se sumaba que el `PLANCAST_JWT_SECRET` de fallback (`change-me-in-dev-only`, 21 caracteres) no llega al mínimo de 32 que exige HS256 (ADR-042).
+- **Decisión:**
+  - Arrancar la API en `SPRING_PROFILES_ACTIVE: dev` en el `compose.yaml` de este repo, con persistencia en memoria y sin MongoDB. El valor explícito es necesario porque el `Dockerfile` del backend fija `ENV SPRING_PROFILES_ACTIVE=prod` en la imagen.
+  - Quitar la variable `PLANCAST_JWT_SECRET` del servicio `api`: en `dev` el secreto lo aporta `application-dev.properties` con una longitud válida, y dejar el fallback anterior habría roto el arranque por *relaxed binding*.
+  - Delimitar el alcance: este compose es el entorno de desarrollo local del frontend. El stack E2 con MongoDB sigue siendo el `spring-boot-app/compose.yaml` del backend, que sí define el servicio `mongo` y pasa `SPRING_MONGODB_URI`.
+- **Trazabilidad:** `compose.yaml`; backend `application-dev.properties` / `application-prod.properties`, `spring-boot-app/compose.yaml`, `Dockerfile`; ADR-026 (MongoDB en E2), ADR-042 (secreto JWT por perfil).
+- **Alternativas descartadas:** Agregar un servicio `mongo` a este compose y pisar `SPRING_MONGODB_URI` (duplicaría el stack E2 que el backend ya define, y este repo no es el dueño de esa infraestructura); dejar `prod` y documentar el requisito de una Mongo externa (mantiene un compose que no levanta por sí solo).
