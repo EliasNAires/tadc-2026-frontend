@@ -10,6 +10,7 @@ import { MyActivitiesPage } from '@/pages/MyActivitiesPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { NotificationsPage } from '@/pages/NotificationsPage'
 import { RegisterPage } from '@/pages/RegisterPage'
+import { VotingPage } from '@/pages/VotingPage'
 
 export default function App() {
   return (
@@ -23,6 +24,7 @@ export default function App() {
             <Route path="/activities/new" element={<CreateActivityPage />} />
             <Route path="/activities/:externalId" element={<ActivityDetailPage />} />
             <Route path="/activities/:externalId/join" element={<JoinActivityPage />} />
+            <Route path="/votings/:externalId" element={<VotingPage />} />
             <Route path="/me/activities" element={<MyActivitiesPage />} />
             <Route path="/me/notifications" element={<NotificationsPage />} />
             <Route path="/home" element={<Navigate to="/me/activities" replace />} />

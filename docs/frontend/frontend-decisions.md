@@ -326,3 +326,24 @@ Registro de decisiones de UI/UX para la propuesta HTML y la futura implementaci�
 - **Decisión:** Agregar, dentro de la misma card "Votación abierta", un bloque separado por un divisor: título corto ("¿Organizás vos esta actividad?"), un único campo de fecha/hora (`datetime-local`) y un botón "Agregar alternativa". Sin validar visualmente el rango de la política de reprogramación en el mock (eso lo hace el backend) — el texto de ayuda solo menciona que la fecha debe estar dentro de la política del organizador. El bloque convive con el link "Ver alternativas y votar", no lo reemplaza.
 - **Trazabilidad:** F-012 (`docs/features/e2-monitor-clima-votacion.md`) — CA "Organizador puede agregar alternativa manual mientras votación abierta"; `POST /api/activities/{externalId}/rescheduling-options`.
 - **Alternativas descartadas:** Modal separado para la alternativa manual (se descarta por agregar un paso extra a una acción simple de un solo campo); mezclar el campo con el formulario de `activity-create.html` (son flujos distintos: alta vs. alternativa sobre una actividad ya existente).
+
+---
+
+## FED-026 — Pantalla completa de votación (VotingPage) e indicador de quórum
+
+- **Fecha:** 2026-08-30
+- **Estado:** aceptada
+- **Pantallas afectadas:** `VotingPage.tsx`, `QuorumIndicator.tsx`, `App.tsx` (ruta `/votings/:externalId`), `ActivityDetailPage.tsx`, `api.ts`, `types.ts`
+- **Contexto:** F-013 (Votaciones) y FED-007 definían el flujo de votación en pantalla dedicada, pero en la SPA React la pantalla `VotingPage` no estaba construida, la ruta `/votings/:externalId` devolvía 404 y el botón "Ver alternativas y votar" en el detalle de actividad estaba deshabilitado.
+- **Decisión:**
+  - Implementar la pantalla dedicada `VotingPage.tsx` ruteada en `/votings/:externalId`, consumiendo los endpoints `GET /api/votings/{externalId}`, `POST /api/votings/{externalId}/votes` y `GET /api/votings/{externalId}/results`.
+  - Crear el componente `QuorumIndicator.tsx` para visualización del quórum absoluto requerido vs. votos actuales con barra de progreso y badges de estado (*"Quórum alcanzado"* / *"Faltan X votos"*).
+  - Formatear las alternativas en botones tipo radio identificando claramente su origen mediante badges legibles: *"Fecha Original"* (`KEEP`), *"Sugerida Clima"* (`AUTOMATIC`) y *"Propuesta Organizador"* (`MANUAL`).
+  - Permitir emisión de voto inicial (`201 Created`) y modificación de voto (*upsert*, `200 OK`) con actualización inmediata de resultados parciales.
+  - Presentar la vista de votación resuelta (`RESOLVED`) destacando la opción ganadora o el aviso de cancelación automática por falta de quórum / empate (ADR-030).
+  - Activar el botón de navegación a la votación en `ActivityDetailPage.tsx`.
+- **Trazabilidad:** F-013 (`docs/features/e2-votaciones.md`); FED-007 (`voting.html`); ADR-019 (quórum absoluto); ADR-030 (empate cancela).
+- **Alternativas descartadas:**
+  - Votación modal / inline dentro de `ActivityDetailPage`: descartada para respetar la decisión FED-007 (`voting.html`), ofreciendo un espacio limpio dedicado al quórum y desglose de resultados.
+  - Ocultar la opción `KEEP` ("Mantener fecha original"): descartada porque el modelo de negocio y el contrato backend exigen permitir votar por mantener la fecha planificada.
+

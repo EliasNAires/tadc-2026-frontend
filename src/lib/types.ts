@@ -25,6 +25,8 @@ export type ActivitySummary = {
   status: string
   participantsCount: number
   maxParticipants: number
+  activityType?: string
+  organizerUsername?: string
 }
 
 export type PageResponse<T> = {
@@ -147,3 +149,44 @@ export type MyActivityItem = {
 export type MyActivitiesResponse = {
   items: MyActivityItem[]
 }
+
+export type VotingOptionDetail = {
+  externalId: string
+  proposedAt: string
+  source: string
+  votesCount: number
+}
+
+export type VotingDetail = {
+  externalId: string
+  activityExternalId: string
+  status: string
+  openedAt: string
+  closesAt: string
+  requiredQuorum: number
+  options: VotingOptionDetail[]
+  currentUserOptionExternalId: string | null
+  winnerOptionExternalId?: string | null
+}
+
+export type CastVoteResponse = {
+  externalId: string
+  votingExternalId: string
+  optionExternalId: string
+  createdAt: string
+  updatedAt?: string
+}
+
+export type VotingResultOption = {
+  externalId: string
+  proposedAt: string
+  votesCount: number
+}
+
+export type VotingResults = {
+  votingExternalId: string
+  status: string
+  options: VotingResultOption[]
+  winnerOptionExternalId: string | null
+}
+

@@ -4,6 +4,7 @@ import type {
   ActivityDetail,
   ActivitySummary,
   ApiErrorBody,
+  CastVoteResponse,
   CreateActivityBody,
   JoinPreview,
   MyActivitiesResponse,
@@ -11,6 +12,8 @@ import type {
   PageResponse,
   ReschedulingOptionResult,
   TokenResponse,
+  VotingDetail,
+  VotingResults,
   WeatherForecast,
 } from '@/lib/types'
 
@@ -134,3 +137,24 @@ export async function addReschedulingOption(
   )
   return data
 }
+
+export async function getVotingDetail(externalId: string): Promise<VotingDetail> {
+  const { data } = await apiClient.get<VotingDetail>(`/api/votings/${externalId}`)
+  return data
+}
+
+export async function castVote(
+  votingExternalId: string,
+  optionExternalId: string,
+): Promise<CastVoteResponse> {
+  const { data } = await apiClient.post<CastVoteResponse>(`/api/votings/${votingExternalId}/votes`, {
+    optionExternalId,
+  })
+  return data
+}
+
+export async function getVotingResults(votingExternalId: string): Promise<VotingResults> {
+  const { data } = await apiClient.get<VotingResults>(`/api/votings/${votingExternalId}/results`)
+  return data
+}
+

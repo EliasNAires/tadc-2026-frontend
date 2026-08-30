@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthProvider'
 import { StatusBadge } from '@/components/StatusBadge'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import {
   Card,
   CardContent,
@@ -715,13 +716,16 @@ export function ActivityDetailPage() {
                   <strong className="font-extrabold">{formatDateTime(openVoting.closesAt)}</strong>.
                 </p>
 
-                <div className="space-y-1">
-                  <Button type="button" variant="outline" disabled className="w-full text-xs font-semibold border-amber-300">
+                <div>
+                  <Link
+                    to={`/votings/${openVoting.externalId}`}
+                    className={cn(
+                      buttonVariants({ variant: 'default' }),
+                      'w-full text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-xs',
+                    )}
+                  >
                     Ver alternativas y votar
-                  </Button>
-                  <p className="text-[11px] text-center text-amber-800">
-                    Interface de votación completa en desarrollo.
-                  </p>
+                  </Link>
                 </div>
 
                 {isOrganizer ? (

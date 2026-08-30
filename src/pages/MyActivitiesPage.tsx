@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ActivityCard } from '@/components/ActivityCard'
-import { StatusBadge, statusLabel } from '@/components/StatusBadge'
+import { statusLabel } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { getApiErrorMessage, getMyActivities } from '@/lib/api'
 import {
   addMonths,
-  formatDateTime,
   formatTimeHm,
   monthLabel,
   sameDay,
