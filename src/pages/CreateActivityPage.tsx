@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { LocationMapPicker, type LocationSelection } from '@/components/LocationMapPicker'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -12,25 +13,6 @@ import { Input } from '@/components/ui/input'
 import { createActivity, getApiErrorMessage } from '@/lib/api'
 import { localDateTimeToIso } from '@/lib/datetime'
 
-const DEFAULT_LAT = -34.6037
-const DEFAULT_LNG = -58.3816
-
-/**
- * Geocoding interino (FED-022): mientras F-010 no integre un mapa real (Leaflet, ya
- * diseñado en FED-015), derivamos coordenadas de forma determinística a partir del
- * nombre del lugar para que actividades en lugares distintos no queden todas ancladas
- * al mismo punto. No reemplaza el mapa real, que sigue siendo el objetivo de F-010.
- */
-function deterministicGeocode(locationName: string): { lat: number; lng: number } {
-  let hash = 0
-  for (let i = 0; i < locationName.length; i++) {
-    hash = (hash * 31 + locationName.charCodeAt(i)) | 0
-  }
-  const latOffset = ((Math.abs(hash) % 1000) / 1000 - 0.5) * 0.8
-  const lngOffset = ((Math.abs(hash >> 8) % 1000) / 1000 - 0.5) * 0.8
-  return { lat: DEFAULT_LAT + latOffset, lng: DEFAULT_LNG + lngOffset }
-}
-
 export function CreateActivityPage() {
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
@@ -42,11 +24,7 @@ export function CreateActivityPage() {
   const [scheduledAtLocal, setScheduledAtLocal] = useState('')
   const [minParticipants, setMinParticipants] = useState(2)
   const [maxParticipants, setMaxParticipants] = useState(12)
-  const [locationName, setLocationName] = useState('')
-  // lat/lng ocultos al usuario; se fijan desde el placeholder de mapa
-  const [latitude, setLatitude] = useState(DEFAULT_LAT)
-  const [longitude, setLongitude] = useState(DEFAULT_LNG)
-  const [coordsReady, setCoordsReady] = useState(false)
+  const [location, setLocation] = useState<LocationSelection | null>(null)
 
   const [maxRainProbability, setMaxRainProbability] = useState(40)
   const [maxWindSpeed, setMaxWindSpeed] = useState(30)
@@ -63,24 +41,11 @@ export function CreateActivityPage() {
   const [allowedFrom, setAllowedFrom] = useState('08:00')
   const [allowedTo, setAllowedTo] = useState('20:00')
 
-  function pinMapPlaceholder() {
-    // Placeholder de mapa (FED-022): coords derivadas del nombre del lugar, sin mostrar lat/lng
-    const trimmed = locationName.trim()
-    if (!trimmed) {
-      setError('Escribí el nombre del lugar antes de fijar el punto en el mapa.')
-      return
-    }
-    const { lat, lng } = deterministicGeocode(trimmed)
-    setLatitude(lat)
-    setLongitude(lng)
-    setCoordsReady(true)
-  }
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
-    if (!coordsReady) {
-      setError('Elegí un punto en el mapa (placeholder) antes de publicar.')
+    if (!location) {
+      setError('Elegí un punto en el mapa antes de publicar.')
       return
     }
     // Validación cliente (ADR-035): mismo rango que valida el backend, solo para dar
@@ -97,9 +62,9 @@ export function CreateActivityPage() {
         title: title.trim(),
         description: description.trim(),
         activityType: activityType.trim(),
-        locationName: locationName.trim(),
-        latitude,
-        longitude,
+        locationName: location.locationName,
+        latitude: location.latitude,
+        longitude: location.longitude,
         scheduledAt: localDateTimeToIso(scheduledAtLocal),
         minParticipants,
         maxParticipants,
@@ -220,43 +185,11 @@ export function CreateActivityPage() {
           <CardHeader>
             <CardTitle>2. Ubicación</CardTitle>
             <CardDescription>
-              Indicá el lugar y fijá el punto en el mapa. Latitud/longitud no se muestran.
+              Elegí el punto en el mapa. El nombre del lugar se obtiene automáticamente.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-1.5">
-              <label htmlFor="locationName" className="text-sm font-medium">
-                Nombre del lugar
-              </label>
-              <Input
-                id="locationName"
-                value={locationName}
-                onChange={(e) => setLocationName(e.target.value)}
-                placeholder="Parque Centenario, Buenos Aires"
-                required
-              />
-            </div>
-            <div
-              className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-muted/40 p-4 text-center"
-              role="application"
-              aria-label="Mapa de ubicación (placeholder)"
-            >
-              <p className="text-sm text-muted-foreground">
-                Escribí el nombre del lugar arriba y fijá el punto — el mapa interactivo
-                llega en una próxima versión.
-              </p>
-              <Button type="button" variant="outline" onClick={pinMapPlaceholder}>
-                Fijar punto en el mapa
-              </Button>
-              {coordsReady ? (
-                <p className="text-xs font-medium text-emerald-700">Punto fijado</p>
-              ) : (
-                <p className="text-xs text-muted-foreground">Sin punto</p>
-              )}
-            </div>
-            {/* lat/lng ocultos — no visibles al usuario */}
-            <input type="hidden" name="latitude" value={latitude} readOnly />
-            <input type="hidden" name="longitude" value={longitude} readOnly />
+          <CardContent>
+            <LocationMapPicker value={location} onChange={setLocation} disabled={submitting} />
           </CardContent>
         </Card>
 
