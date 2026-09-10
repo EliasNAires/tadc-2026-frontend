@@ -7,11 +7,15 @@ import type {
   CastVoteResponse,
   CreateActivityBody,
   JoinPreview,
+  MarkNotificationReadResponse,
+  MarkNotificationsReadResponse,
   MyActivitiesResponse,
+  NotificationsResponse,
   OpenVoting,
   PageResponse,
   ReschedulingOptionResult,
   TokenResponse,
+  UnreadCountResponse,
   VotingDetail,
   VotingResults,
   WeatherForecast,
@@ -161,4 +165,36 @@ export async function getVotingResults(votingExternalId: string): Promise<Voting
   const { data } = await apiClient.get<VotingResults>(`/api/votings/${votingExternalId}/results`)
   return data
 }
+
+export async function getNotifications(read = false): Promise<NotificationsResponse> {
+  const { data } = await apiClient.get<NotificationsResponse>('/api/users/me/notifications', {
+    params: { read },
+  })
+  return data
+}
+
+export async function getUnreadNotificationsCount(): Promise<UnreadCountResponse> {
+  const { data } = await apiClient.get<UnreadCountResponse>('/api/users/me/notifications/unread-count')
+  return data
+}
+
+export async function markNotificationAsRead(
+  externalId: string,
+): Promise<MarkNotificationReadResponse> {
+  const { data } = await apiClient.patch<MarkNotificationReadResponse>(
+    `/api/users/me/notifications/${externalId}/read`,
+  )
+  return data
+}
+
+export async function markNotificationsAsReadBulk(
+  externalIds: string[],
+): Promise<MarkNotificationsReadResponse> {
+  const { data } = await apiClient.post<MarkNotificationsReadResponse>(
+    '/api/users/me/notifications/read',
+    { externalIds },
+  )
+  return data
+}
+
 

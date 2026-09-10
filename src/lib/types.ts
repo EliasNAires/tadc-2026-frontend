@@ -192,3 +192,47 @@ export type VotingResults = {
   winnerOptionExternalId: string | null
 }
 
+export type NotificationType =
+  | 'STARTING_SOON'
+  | 'RESCHEDULED'
+  | 'MAINTAINED'
+  | 'CANCELLED'
+  | 'UNFAVORABLE_WEATHER'
+  | 'VOTING_OPENED'
+
+export type NotificationCta = 'VIEW_ACTIVITY' | 'VOTE' | null
+
+export type NotificationItem = {
+  externalId: string
+  type: NotificationType
+  read: boolean
+  createdAt: string
+  activityExternalId: string | null
+  votingExternalId: string | null
+  title: string
+  activityTitle?: string | null
+  cta: NotificationCta
+}
+
+export type NotificationsResponse = {
+  items: NotificationItem[]
+}
+
+export type UnreadCountResponse = {
+  unreadCount: number
+}
+
+export type MarkNotificationReadResponse = {
+  externalId: string
+  read: boolean
+}
+
+export type MarkNotificationsReadResponse = {
+  updated: number
+}
+
+export type MarkNotificationsReadBody = {
+  externalIds: string[]
+}
+
+

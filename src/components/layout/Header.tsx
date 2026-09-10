@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthProvider'
+import { useNotification } from '@/context/NotificationContext'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -12,6 +13,7 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 
 export function Header() {
   const { user, isAuthenticated, isAdmin, logout } = useAuth()
+  const { unreadCount } = useNotification()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -35,8 +37,16 @@ export function Header() {
           <NavLink to="/" end className={navLinkClass}>
             Explorar
           </NavLink>
-          <NavLink to="/me/notifications" className={navLinkClass}>
-            Notificaciones
+          <NavLink
+            to="/me/notifications"
+            className={(args) => cn(navLinkClass(args), 'inline-flex items-center gap-1.5')}
+          >
+            <span>Notificaciones</span>
+            {isAuthenticated && unreadCount > 0 ? (
+              <span className="inline-flex h-4 min-w-[18px] items-center justify-center rounded-full bg-brand-blue px-1 text-[10px] font-bold text-white leading-none shadow-xs">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
+            ) : null}
           </NavLink>
           {isAdmin ? (
             <NavLink to="/admin" className={navLinkClass}>

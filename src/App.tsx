@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from '@/auth/AuthProvider'
+import { NotificationProvider } from '@/context/NotificationContext'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { ActivityDetailPage } from '@/pages/ActivityDetailPage'
 import { CreateActivityPage } from '@/pages/CreateActivityPage'
@@ -15,23 +16,25 @@ import { VotingPage } from '@/pages/VotingPage'
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route element={<AppLayout />}>
-            <Route path="/" element={<ExplorePage />} />
-            <Route path="/activities/new" element={<CreateActivityPage />} />
-            <Route path="/activities/:externalId" element={<ActivityDetailPage />} />
-            <Route path="/activities/:externalId/join" element={<JoinActivityPage />} />
-            <Route path="/votings/:externalId" element={<VotingPage />} />
-            <Route path="/me/activities" element={<MyActivitiesPage />} />
-            <Route path="/me/notifications" element={<NotificationsPage />} />
-            <Route path="/home" element={<Navigate to="/me/activities" replace />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <NotificationProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route element={<AppLayout />}>
+              <Route path="/" element={<ExplorePage />} />
+              <Route path="/activities/new" element={<CreateActivityPage />} />
+              <Route path="/activities/:externalId" element={<ActivityDetailPage />} />
+              <Route path="/activities/:externalId/join" element={<JoinActivityPage />} />
+              <Route path="/votings/:externalId" element={<VotingPage />} />
+              <Route path="/me/activities" element={<MyActivitiesPage />} />
+              <Route path="/me/notifications" element={<NotificationsPage />} />
+              <Route path="/home" element={<Navigate to="/me/activities" replace />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </NotificationProvider>
     </AuthProvider>
   )
 }
