@@ -10,7 +10,9 @@ import { MyActivitiesPage } from '@/pages/MyActivitiesPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { NotificationsPage } from '@/pages/NotificationsPage'
 import { RegisterPage } from '@/pages/RegisterPage'
+import { AdminLayout } from '@/components/admin/AdminLayout'
 import { AdminStatsPage } from '@/pages/AdminStatsPage'
+import { AdminUsersPage } from '@/pages/AdminUsersPage'
 import { VotingPage } from '@/pages/VotingPage'
 
 export default function App() {
@@ -28,7 +30,10 @@ export default function App() {
             <Route path="/votings/:externalId" element={<VotingPage />} />
             <Route path="/me/activities" element={<MyActivitiesPage />} />
             <Route path="/me/notifications" element={<NotificationsPage />} />
-            <Route path="/admin" element={<AdminStatsPage />} />
+            <Route path="/admin" element={<AdminLayout />}>
+              <Route index element={<AdminStatsPage />} />
+              <Route path="users" element={<AdminUsersPage />} />
+            </Route>
             <Route path="/home" element={<Navigate to="/me/activities" replace />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

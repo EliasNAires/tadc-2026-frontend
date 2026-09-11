@@ -12,7 +12,9 @@ import type {
   OpenVoting,
   PageResponse,
   ReschedulingOptionResult,
+  Role,
   TokenResponse,
+  UserResponse,
   VotingDetail,
   VotingResults,
   WeatherForecast,
@@ -165,6 +167,28 @@ export async function getVotingResults(votingExternalId: string): Promise<Voting
 
 export async function getAdminStatistics(): Promise<AdminStatistics> {
   const { data } = await apiClient.get<AdminStatistics>('/api/admin/statistics')
+  return data
+}
+
+export async function listAdminUsers(params: {
+  q?: string
+  role?: Role
+  page?: number
+  size?: number
+}): Promise<PageResponse<UserResponse>> {
+  const { data } = await apiClient.get<PageResponse<UserResponse>>('/api/admin/users', {
+    params: {
+      q: params.q || undefined,
+      role: params.role,
+      page: params.page ?? 0,
+      size: params.size ?? 20,
+    },
+  })
+  return data
+}
+
+export async function assignUserRole(id: string, role: Role): Promise<UserResponse> {
+  const { data } = await apiClient.patch<UserResponse>(`/api/admin/users/${id}/role`, { role })
   return data
 }
 
