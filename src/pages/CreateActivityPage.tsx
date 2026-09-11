@@ -13,6 +13,18 @@ import { Input } from '@/components/ui/input'
 import { createActivity, getApiErrorMessage } from '@/lib/api'
 import { localDateTimeToIso } from '@/lib/datetime'
 
+function toDatetimeLocalValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+function defaultScheduledAtLocal(): string {
+  const date = new Date()
+  date.setDate(date.getDate() + 1)
+  date.setHours(18, 0, 0, 0)
+  return toDatetimeLocalValue(date)
+}
+
 export function CreateActivityPage() {
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
@@ -21,7 +33,7 @@ export function CreateActivityPage() {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [activityType, setActivityType] = useState('AIRE_LIBRE')
-  const [scheduledAtLocal, setScheduledAtLocal] = useState('')
+  const [scheduledAtLocal, setScheduledAtLocal] = useState(defaultScheduledAtLocal)
   const [minParticipants, setMinParticipants] = useState(2)
   const [maxParticipants, setMaxParticipants] = useState(12)
   const [location, setLocation] = useState<LocationSelection | null>(null)
@@ -54,6 +66,10 @@ export function CreateActivityPage() {
       setError(
         `El quórum requerido debe estar entre ${minParticipants} y ${maxParticipants}.`,
       )
+      return
+    }
+    if (new Date(scheduledAtLocal).getTime() <= Date.now()) {
+      setError('La fecha y horario tienen que ser posteriores a ahora.')
       return
     }
     setSubmitting(true)
@@ -147,6 +163,7 @@ export function CreateActivityPage() {
               <Input
                 id="scheduledAt"
                 type="datetime-local"
+                min={toDatetimeLocalValue(new Date())}
                 value={scheduledAtLocal}
                 onChange={(e) => setScheduledAtLocal(e.target.value)}
                 required
