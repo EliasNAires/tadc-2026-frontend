@@ -5,6 +5,23 @@ export type ApiErrorBody = {
 
 export type Role = 'USER' | 'ADMIN'
 
+export type ActivityStatus =
+  | 'PROPUESTA'
+  | 'CONFIRMADA'
+  | 'REPROGRAMADA'
+  | 'CANCELADA'
+  | 'FINALIZADA'
+
+export type AdminStatistics = {
+  activitiesTotal: number
+  activitiesActiveToday: number
+  usersTotal: number
+  rescheduledLast7d: number
+  byStatus: Record<ActivityStatus, number>
+  weatherObservationsTotal: number
+  notificationsTotal: number
+}
+
 /** ADR-039 / ADR-038: el usuario se identifica por `id` (UUID) y el rol reemplaza al flag `admin`. */
 export type UserResponse = {
   id: string

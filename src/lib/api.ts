@@ -3,6 +3,7 @@ import { apiClient } from '@/lib/apiClient'
 import type {
   ActivityDetail,
   ActivitySummary,
+  AdminStatistics,
   ApiErrorBody,
   CastVoteResponse,
   CreateActivityBody,
@@ -159,6 +160,11 @@ export async function castVote(
 
 export async function getVotingResults(votingExternalId: string): Promise<VotingResults> {
   const { data } = await apiClient.get<VotingResults>(`/api/votings/${votingExternalId}/results`)
+  return data
+}
+
+export async function getAdminStatistics(): Promise<AdminStatistics> {
+  const { data } = await apiClient.get<AdminStatistics>('/api/admin/statistics')
   return data
 }
 
