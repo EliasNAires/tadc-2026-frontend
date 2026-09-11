@@ -12,6 +12,8 @@ export type ActivityStatus =
   | 'CANCELADA'
   | 'FINALIZADA'
 
+export type WeatherSource = 'CACHE' | 'OPEN_METEO' | 'OPENWEATHERMAP' | 'VISUALCROSSING'
+
 export type AdminStatistics = {
   activitiesTotal: number
   activitiesActiveToday: number
@@ -19,6 +21,8 @@ export type AdminStatistics = {
   rescheduledLast7d: number
   byStatus: Record<ActivityStatus, number>
   weatherObservationsTotal: number
+  weatherObservationsCached: number
+  weatherByProvider: Record<'OPEN_METEO' | 'OPENWEATHERMAP' | 'VISUALCROSSING', number>
   notificationsTotal: number
 }
 

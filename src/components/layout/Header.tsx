@@ -1,8 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthProvider'
 import { useNotification } from '@/context/NotificationContext'
-import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -16,12 +15,41 @@ export function Header() {
   const { unreadCount } = useNotification()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
 
   function handleLogout() {
     logout()
     setMenuOpen(false)
     navigate('/login')
   }
+
+  useEffect(() => {
+    if (!menuOpen) {
+      return
+    }
+
+    function handlePointerDown(event: MouseEvent) {
+      if (menuRef.current?.contains(event.target as Node)) {
+        return
+      }
+      setMenuOpen(false)
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setMenuOpen(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [menuOpen])
+
+  const username = user?.username ?? 'usuario'
 
   return (
     <header className="sticky top-0 z-20 h-[var(--header-h)] border-b border-border bg-background">
@@ -43,7 +71,7 @@ export function Header() {
           >
             <span>Notificaciones</span>
             {isAuthenticated && unreadCount > 0 ? (
-              <span className="inline-flex h-4 min-w-[18px] items-center justify-center rounded-full bg-brand-blue px-1 text-[10px] font-bold text-white leading-none shadow-xs">
+              <span className="inline-flex h-4 min-w-[18px] items-center justify-center rounded-full bg-brand-blue px-1 text-[10px] font-bold leading-none text-white shadow-xs">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             ) : null}
@@ -57,35 +85,60 @@ export function Header() {
 
         <div className="relative flex items-center justify-self-end gap-2">
           {isAuthenticated ? (
-            <>
+            <div ref={menuRef} className="relative">
               <button
                 type="button"
-                className="text-sm font-semibold text-brand-navy hover:text-primary"
+                id="user-menu-open"
+                className={cn(
+                  'rounded-full border border-border bg-background px-3 py-[0.35rem] text-sm font-semibold text-brand-navy',
+                  'hover:border-primary hover:text-primary',
+                  menuOpen && 'border-primary text-primary',
+                )}
                 aria-haspopup="true"
+                aria-controls="user-menu"
                 aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((o) => !o)}
+                onClick={() => setMenuOpen((open) => !open)}
               >
-                {user?.username ?? 'usuario'}
+                {username}
               </button>
               {menuOpen ? (
                 <div
-                  className="absolute right-0 top-full z-30 mt-2 min-w-44 rounded-lg border border-border bg-card p-2 shadow-md"
+                  id="user-menu"
+                  className="absolute top-[calc(100%+0.5rem)] right-0 z-40 min-w-[11.5rem] rounded-lg border border-border bg-background py-[0.35rem] shadow-[0_8px_24px_rgb(0_24_64_/_0.14)]"
                   role="menu"
                 >
-                  <p className="px-2 py-1 text-xs text-muted-foreground">{user?.username}</p>
-                  <Button
+                  <span
+                    className="absolute -top-[6px] right-[1.1rem] h-2.5 w-2.5 rotate-45 border-t border-l border-border bg-background"
+                    aria-hidden="true"
+                  />
+                  <p className="border-b border-border px-[0.85rem] pt-[0.45rem] pb-[0.55rem] text-[0.8rem] font-semibold text-muted-foreground">
+                    {username}
+                  </p>
+                  <button
                     type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="w-full justify-start"
+                    className="mt-1 flex w-full items-center justify-between gap-3 px-[0.85rem] py-[0.55rem] text-sm font-medium text-brand-navy hover:bg-muted hover:text-primary"
                     role="menuitem"
                     onClick={handleLogout}
                   >
-                    Cerrar sesión
-                  </Button>
+                    <span>Cerrar sesión</span>
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-4 w-4 shrink-0 stroke-current"
+                      aria-hidden="true"
+                    >
+                      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                      <polyline points="16 17 21 12 16 7" />
+                      <line x1="21" y1="12" x2="9" y2="12" />
+                    </svg>
+                  </button>
                 </div>
               ) : null}
-            </>
+            </div>
           ) : (
             <Link
               to="/login"

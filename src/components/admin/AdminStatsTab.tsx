@@ -20,6 +20,12 @@ const STATUS_ORDER: ActivityStatus[] = [
   'FINALIZADA',
 ]
 
+const WEATHER_PROVIDERS = [
+  ['OPEN_METEO', 'Open-Meteo'],
+  ['OPENWEATHERMAP', 'OpenWeatherMap'],
+  ['VISUALCROSSING', 'Visual Crossing'],
+] as const
+
 function formatCount(value: number): string {
   return value.toLocaleString('es-AR')
 }
@@ -102,8 +108,8 @@ export function AdminStatsTab() {
             </CardContent>
           </Card>
 
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card>
+          <div className="grid gap-6 lg:grid-cols-2 lg:items-stretch">
+            <Card className="h-full">
               <CardHeader>
                 <CardTitle>Actividades por estado</CardTitle>
                 <CardDescription>Desglose del total de actividades registradas</CardDescription>
@@ -125,22 +131,13 @@ export function AdminStatsTab() {
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Servicios e integraciones</CardTitle>
-                <CardDescription>Uso de clima y notificaciones en el período acumulado</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-xl border border-border bg-muted/40 p-3">
-                    <p className="text-[0.6875rem] font-extrabold uppercase tracking-wide text-slate-500">
-                      Consultas de clima
-                    </p>
-                    <p className="mt-1 text-2xl font-bold text-brand-navy">
-                      {formatCount(stats.weatherObservationsTotal)}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">Observaciones registradas</p>
-                  </div>
+            <div className="grid gap-6 lg:h-full lg:grid-rows-3">
+              <Card className="h-full">
+                <CardHeader>
+                  <CardTitle>Notificaciones</CardTitle>
+                  <CardDescription>Avisos en bandeja de usuarios</CardDescription>
+                </CardHeader>
+                <CardContent>
                   <div className="rounded-xl border border-border bg-muted/40 p-3">
                     <p className="text-[0.6875rem] font-extrabold uppercase tracking-wide text-slate-500">
                       Notificaciones enviadas
@@ -150,9 +147,50 @@ export function AdminStatsTab() {
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">Avisos en bandeja de usuarios</p>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+
+              <Card className="h-full lg:row-span-2">
+                <CardHeader>
+                  <CardTitle>Clima</CardTitle>
+                  <CardDescription>
+                    Total, caché (total menos proveedores) y cada servicio
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid gap-3">
+                    <div className="rounded-xl border border-border bg-muted/40 p-3">
+                      <p className="text-[0.6875rem] font-extrabold uppercase tracking-wide text-slate-500">
+                        Consultas de clima
+                      </p>
+                      <p className="mt-1 text-2xl font-bold text-brand-navy">
+                        {formatCount(stats.weatherObservationsTotal)}
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">Total de observaciones registradas</p>
+                    </div>
+                    <ul className="grid gap-2">
+                      <li className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2.5">
+                        <span className="text-sm font-medium text-brand-navy">Desde caché</span>
+                        <strong className="text-lg text-brand-navy">
+                          {formatCount(stats.weatherObservationsCached)}
+                        </strong>
+                      </li>
+                      {WEATHER_PROVIDERS.map(([key, label]) => (
+                        <li
+                          key={key}
+                          className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2.5"
+                        >
+                          <span className="text-sm font-medium text-brand-navy">{label}</span>
+                          <strong className="text-lg text-brand-navy">
+                            {formatCount(stats.weatherByProvider?.[key] ?? 0)}
+                          </strong>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         </>
       ) : null}
