@@ -93,8 +93,8 @@ export function JoinActivityPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground">
-          Join cierra {preview.joinClosesHoursBefore}h antes · Leave{' '}
-          {preview.leaveClosesHoursBefore}h antes
+          Podés sumarte hasta {preview.joinClosesHoursBefore} h antes de que empiece ·
+          Si te arrepentís, podés bajarte hasta {preview.leaveClosesHoursBefore} h antes
         </CardContent>
       </Card>
 
