@@ -54,32 +54,42 @@ export function Header() {
   return (
     <header className="sticky top-0 z-20 h-[var(--header-h)] border-b border-border bg-background">
       <div className="mx-auto grid h-full max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-5">
-        <Link to="/me/activities" className="justify-self-start">
+        {/* Sin sesión el logo lleva al login: /me/activities exige JWT */}
+        <Link to={isAuthenticated ? '/me/activities' : '/login'} className="justify-self-start">
           <img src="/logo-navbar.png" alt="PlanCast" className="h-9 w-auto" />
         </Link>
 
+        {/* Todas las secciones del menú exigen sesión (ver RequireAuth en App.tsx):
+            mostrarlas a un invitado solo lo llevaría a un rebote al login. */}
         <nav className="flex items-center justify-center gap-4 sm:gap-6" aria-label="Principal">
-          <NavLink to="/me/activities" className={navLinkClass}>
-            Mis Actividades
-          </NavLink>
-          <NavLink to="/" end className={navLinkClass}>
-            Explorar
-          </NavLink>
-          <NavLink
-            to="/me/notifications"
-            className={(args) => cn(navLinkClass(args), 'inline-flex items-center gap-1.5')}
-          >
-            <span>Notificaciones</span>
-            {isAuthenticated && unreadCount > 0 ? (
-              <span className="inline-flex h-4 min-w-[18px] items-center justify-center rounded-full bg-brand-blue px-1 text-[10px] font-bold leading-none text-white shadow-xs">
-                {unreadCount > 99 ? '99+' : unreadCount}
-              </span>
-            ) : null}
-          </NavLink>
-          {isAdmin ? (
-            <NavLink to="/admin" className={navLinkClass}>
-              Admin
-            </NavLink>
+          {isAuthenticated ? (
+            <>
+              <NavLink to="/me/activities" className={navLinkClass}>
+                Mis Actividades
+              </NavLink>
+              <NavLink to="/" end className={navLinkClass}>
+                Explorar
+              </NavLink>
+              <NavLink
+                to="/me/notifications"
+                className={(args) => cn(navLinkClass(args), 'inline-flex items-center gap-1.5')}
+              >
+                <span>Notificaciones</span>
+                {unreadCount > 0 ? (
+                  <span
+                    className="inline-flex h-4 min-w-[18px] items-center justify-center rounded-full bg-brand-blue px-1 text-[10px] font-bold leading-none text-white shadow-xs"
+                    aria-label={`${unreadCount} sin leer`}
+                  >
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                ) : null}
+              </NavLink>
+              {isAdmin ? (
+                <NavLink to="/admin" className={navLinkClass}>
+                  Admin
+                </NavLink>
+              ) : null}
+            </>
           ) : null}
         </nav>
 
