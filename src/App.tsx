@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from '@/auth/AuthProvider'
+import { RequireAuth } from '@/auth/RequireAuth'
 import { NotificationProvider } from '@/context/NotificationContext'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { ActivityDetailPage } from '@/pages/ActivityDetailPage'
@@ -25,18 +26,24 @@ export default function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route element={<AppLayout />}>
-              <Route path="/" element={<ExplorePage />} />
-              <Route path="/activities/new" element={<CreateActivityPage />} />
-              <Route path="/activities/:externalId" element={<ActivityDetailPage />} />
+              {/* Pública: landing de invitación (F-007, FED-006) */}
               <Route path="/activities/:externalId/join" element={<JoinActivityPage />} />
-              <Route path="/votings/:externalId" element={<VotingPage />} />
-              <Route path="/me/activities" element={<MyActivitiesPage />} />
-              <Route path="/me/notifications" element={<NotificationsPage />} />
-              <Route path="/admin" element={<AdminLayout />}>
-                <Route index element={<AdminStatsPage />} />
-                <Route path="users" element={<AdminUsersPage />} />
+
+              {/* El resto exige sesión: la API sólo deja públicos auth y el preview de join */}
+              <Route element={<RequireAuth />}>
+                <Route path="/" element={<ExplorePage />} />
+                <Route path="/activities/new" element={<CreateActivityPage />} />
+                <Route path="/activities/:externalId" element={<ActivityDetailPage />} />
+                <Route path="/votings/:externalId" element={<VotingPage />} />
+                <Route path="/me/activities" element={<MyActivitiesPage />} />
+                <Route path="/me/notifications" element={<NotificationsPage />} />
+                <Route path="/admin" element={<AdminLayout />}>
+                  <Route index element={<AdminStatsPage />} />
+                  <Route path="users" element={<AdminUsersPage />} />
+                </Route>
+                <Route path="/home" element={<Navigate to="/me/activities" replace />} />
               </Route>
-              <Route path="/home" element={<Navigate to="/me/activities" replace />} />
+
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
