@@ -6,31 +6,40 @@ import { getApiErrorMessage, searchActivities } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import type { ActivitySummary } from '@/lib/types'
 
+const PAGE_SIZE = 20
+
 export function ExplorePage() {
   const [type, setType] = useState('')
   const [location, setLocation] = useState('')
   const [date, setDate] = useState('')
   const [items, setItems] = useState<ActivitySummary[]>([])
+  const [page, setPage] = useState(0)
+  const [total, setTotal] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
-  async function load(filters?: { type?: string; location?: string; date?: string }) {
+  const totalPages = total === 0 ? 0 : Math.ceil(total / PAGE_SIZE)
+
+  async function load(filters?: { type?: string; location?: string; date?: string; page?: number }) {
     setLoading(true)
     setError(null)
+    const targetPage = filters?.page ?? page
     try {
       // TODO(Pendiente UI): estados loading / error / empty pulidos según wireframe
-      // TODO(Pendiente UI): UI de paginación (API ya soporta page/size)
-      const page = await searchActivities({
+      const result = await searchActivities({
         type: filters?.type ?? type,
         location: filters?.location ?? location,
         date: filters?.date ?? date,
-        page: 0,
-        size: 20,
+        page: targetPage,
+        size: PAGE_SIZE,
       })
-      setItems(page.items)
+      setItems(result.items)
+      setTotal(result.total ?? result.totalElements)
+      setPage(targetPage)
     } catch (err) {
       setError(getApiErrorMessage(err, 'No se pudieron cargar las actividades'))
       setItems([])
+      setTotal(0)
     } finally {
       setLoading(false)
     }
@@ -43,7 +52,17 @@ export function ExplorePage() {
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault()
-    void load({ type, location, date })
+    void load({ type, location, date, page: 0 })
+  }
+
+  function handlePrevPage() {
+    if (page === 0) return
+    void load({ page: page - 1 })
+  }
+
+  function handleNextPage() {
+    if (page + 1 >= totalPages) return
+    void load({ page: page + 1 })
   }
 
   return (
@@ -84,7 +103,7 @@ export function ExplorePage() {
                 )}
                 onClick={() => {
                   setType(val)
-                  void load({ type: val, location, date })
+                  void load({ type: val, location, date, page: 0 })
                 }}
               >
                 {label}
@@ -133,7 +152,7 @@ export function ExplorePage() {
                   setType('')
                   setLocation('')
                   setDate('')
-                  void load({ type: '', location: '', date: '' })
+                  void load({ type: '', location: '', date: '', page: 0 })
                 }}
               >
                 Limpiar
@@ -174,6 +193,34 @@ export function ExplorePage() {
           ))}
         </div>
       )}
+
+      {!loading && totalPages > 1 ? (
+        <nav className="flex flex-wrap items-center justify-between gap-3" aria-label="Paginación del listado">
+          <p className="text-sm text-muted-foreground">
+            Página {page + 1} de {totalPages}
+          </p>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={page === 0}
+              onClick={handlePrevPage}
+            >
+              Anterior
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={page + 1 >= totalPages}
+              onClick={handleNextPage}
+            >
+              Siguiente
+            </Button>
+          </div>
+        </nav>
+      ) : null}
     </div>
   )
 }
