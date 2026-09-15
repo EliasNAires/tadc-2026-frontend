@@ -26,6 +26,7 @@ services:
       context: .
       args:
         VITE_API_BASE_URL: ""
+        NGINX_CONF: nginx.local.conf
     ports:
       - "${FRONTEND_PORT:-80}:80"
     depends_on:
