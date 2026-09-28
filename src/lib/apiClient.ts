@@ -1,5 +1,4 @@
-import axios from 'axios'
-
+import { httpClients } from '@/lib/httpClientFactory'
 import type { UserResponse } from '@/lib/types'
 
 const TOKEN_KEY = 'plancast.jwt'
@@ -43,7 +42,7 @@ export function clearStoredUser(): void {
 /** Empty = same origin (Nginx / Vite proxy). Optional: http://localhost:8080 */
 const baseURL = import.meta.env.VITE_API_BASE_URL ?? ''
 
-export const apiClient = axios.create({
+export const apiClient = httpClients.createAxios({
   baseURL,
   headers: {
     'Content-Type': 'application/json',

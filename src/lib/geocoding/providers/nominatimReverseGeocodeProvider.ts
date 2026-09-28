@@ -1,3 +1,4 @@
+import { httpClients, type HttpClientFactory } from '@/lib/httpClientFactory'
 import type { Coordinates, ReverseGeocodeProvider } from '../types'
 
 const NOMINATIM_REVERSE_URL = 'https://nominatim.openstreetmap.org/reverse'
@@ -15,9 +16,11 @@ function formatDisplayName(displayName: string): string {
 export class NominatimReverseGeocodeProvider implements ReverseGeocodeProvider {
   readonly id = 'nominatim'
 
+  constructor(private readonly http: HttpClientFactory = httpClients) {}
+
   async resolve(coords: Coordinates): Promise<string | null> {
     const { latitude, longitude } = coords
-    const res = await fetch(
+    const res = await this.http.fetch(
       `${NOMINATIM_REVERSE_URL}?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1`,
       {
         headers: {
