@@ -5,6 +5,10 @@ import { reverseGeocode, roundCoordinate } from '@/lib/geocoding'
 
 const DEFAULT_CENTER: [number, number] = [-34.6037, -58.3816]
 const DEFAULT_ZOOM = 12
+const CARTO_API_KEY = import.meta.env.VITE_CARTO_API_KEY
+const CARTO_TILE_URL =
+  'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png' +
+  (CARTO_API_KEY ? `?key=${encodeURIComponent(CARTO_API_KEY)}` : '')
 
 export type LocationSelection = {
   locationName: string
@@ -91,13 +95,10 @@ export function LocationMapPicker({ value, onChange, disabled }: LocationMapPick
           scrollWheelZoom
           className="h-full w-full"
         >
-          {/*
-            Tiles CARTO Voyager (CDN publico). Todavia no pedimos API key de CARTO:
-            depende del dominio final de produccion, que se define en E3.
-          */}
+          {/* Sin VITE_CARTO_API_KEY, CARTO sirve los tiles con la marca "API key required". */}
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-            url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+            url={CARTO_TILE_URL}
           />
           <MapResizeFix />
           <MapViewSync position={markerPosition} />
