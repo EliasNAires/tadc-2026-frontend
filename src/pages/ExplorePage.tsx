@@ -8,61 +8,73 @@ import type { ActivitySummary } from '@/lib/types'
 
 const PAGE_SIZE = 20
 
+type Filters = {
+  type: string
+  location: string
+  date: string
+  page: number
+}
+
+const INITIAL_FILTERS: Filters = { type: '', location: '', date: '', page: 0 }
+
 export function ExplorePage() {
-  const [type, setType] = useState('')
-  const [location, setLocation] = useState('')
-  const [date, setDate] = useState('')
+  // Filtros aplicados: cada cambio dispara exactamente una búsqueda (useEffect de abajo).
+  const [filters, setFilters] = useState<Filters>(INITIAL_FILTERS)
+  // Borradores de los inputs: se aplican a `filters` recién al tocar "Buscar".
+  const [locationDraft, setLocationDraft] = useState('')
+  const [dateDraft, setDateDraft] = useState('')
   const [items, setItems] = useState<ActivitySummary[]>([])
-  const [page, setPage] = useState(0)
   const [total, setTotal] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
+  const { type, page } = filters
   const totalPages = total === 0 ? 0 : Math.ceil(total / PAGE_SIZE)
 
-  async function load(filters?: { type?: string; location?: string; date?: string; page?: number }) {
-    setLoading(true)
-    setError(null)
-    const targetPage = filters?.page ?? page
-    try {
-      // TODO(Pendiente UI): estados loading / error / empty pulidos según wireframe
-      const result = await searchActivities({
-        type: filters?.type ?? type,
-        location: filters?.location ?? location,
-        date: filters?.date ?? date,
-        page: targetPage,
-        size: PAGE_SIZE,
-      })
-      setItems(result.items)
-      setTotal(result.total ?? result.totalElements)
-      setPage(targetPage)
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'No se pudieron cargar las actividades'))
-      setItems([])
-      setTotal(0)
-    } finally {
-      setLoading(false)
-    }
-  }
-
   useEffect(() => {
-    void load()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- carga inicial
-  }, [])
+    let cancelled = false
+    async function search() {
+      setLoading(true)
+      setError(null)
+      try {
+        const result = await searchActivities({ ...filters, size: PAGE_SIZE })
+        if (cancelled) return
+        setItems(result.items)
+        setTotal(result.total ?? result.totalElements)
+      } catch (err) {
+        if (cancelled) return
+        setError(getApiErrorMessage(err, 'No se pudieron cargar las actividades'))
+        setItems([])
+        setTotal(0)
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    search()
+    return () => {
+      cancelled = true
+    }
+  }, [filters])
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault()
-    void load({ type, location, date, page: 0 })
+    setFilters((f) => ({ ...f, location: locationDraft, date: dateDraft, page: 0 }))
+  }
+
+  function handleClear() {
+    setLocationDraft('')
+    setDateDraft('')
+    setFilters(INITIAL_FILTERS)
   }
 
   function handlePrevPage() {
     if (page === 0) return
-    void load({ page: page - 1 })
+    setFilters((f) => ({ ...f, page: f.page - 1 }))
   }
 
   function handleNextPage() {
     if (page + 1 >= totalPages) return
-    void load({ page: page + 1 })
+    setFilters((f) => ({ ...f, page: f.page + 1 }))
   }
 
   return (
@@ -101,10 +113,10 @@ export function ExplorePage() {
                     ? 'border-primary bg-primary text-primary-foreground font-semibold shadow-2xs'
                     : 'border-border bg-background text-muted-foreground hover:bg-muted'
                 )}
-                onClick={() => {
-                  setType(val)
-                  void load({ type: val, location, date, page: 0 })
-                }}
+                aria-pressed={type === val}
+                onClick={() =>
+                  setFilters((f) => ({ ...f, type: val, location: locationDraft, date: dateDraft, page: 0 }))
+                }
               >
                 {label}
               </button>
@@ -122,8 +134,8 @@ export function ExplorePage() {
               id="explore-location"
               type="text"
               placeholder="Buscar por lugar…"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
+              value={locationDraft}
+              onChange={(e) => setLocationDraft(e.target.value)}
               className="h-8 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-2xs"
             />
           </div>
@@ -136,24 +148,19 @@ export function ExplorePage() {
             <input
               id="explore-date"
               type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
+              value={dateDraft}
+              onChange={(e) => setDateDraft(e.target.value)}
               className="h-8 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-2xs"
             />
           </div>
 
           {/* Action Buttons */}
           <div className="flex items-center gap-2 sm:ml-auto">
-            {type || location || date ? (
+            {type || locationDraft || dateDraft ? (
               <button
                 type="button"
                 className="text-xs font-medium text-muted-foreground hover:text-foreground underline-offset-4 hover:underline px-1 cursor-pointer"
-                onClick={() => {
-                  setType('')
-                  setLocation('')
-                  setDate('')
-                  void load({ type: '', location: '', date: '', page: 0 })
-                }}
+                onClick={handleClear}
               >
                 Limpiar
               </button>
