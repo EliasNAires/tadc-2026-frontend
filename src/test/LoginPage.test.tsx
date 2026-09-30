@@ -47,6 +47,22 @@ describe('LoginPage', () => {
     })
   })
 
+  it('redirige a inicio si el usuario ya está autenticado', () => {
+    useAuthMock.mockReturnValue({
+      user: { id: 'user-1', email: 'test@plancast.com', username: 'test', role: 'USER' },
+      token: 'jwt-token-123',
+      isAuthenticated: true,
+      isAdmin: false,
+      login: mockLogin,
+      logout: vi.fn(),
+    })
+
+    renderLoginPage()
+
+    expect(screen.getByTestId('home-page')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Ingresar' })).not.toBeInTheDocument()
+  })
+
   it('renderiza el formulario de login con campos requeridos', () => {
     renderLoginPage()
 
