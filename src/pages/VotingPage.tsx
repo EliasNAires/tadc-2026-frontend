@@ -37,36 +37,43 @@ export function VotingPage() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!externalId) return
-    void loadData()
-  }, [externalId])
+    let cancelled = false
+    async function load() {
+      if (!externalId) return
+      try {
+        setLoading(true)
+        setError(null)
+        const detail = await getVotingDetail(externalId)
+        if (cancelled) return
+        setVoting(detail)
+        if (detail.currentUserOptionExternalId) {
+          setSelectedOption(detail.currentUserOptionExternalId)
+        } else if (detail.options.length > 0) {
+          setSelectedOption(detail.options[0].externalId)
+        }
 
-  async function loadData() {
-    if (!externalId) return
-    try {
-      setLoading(true)
-      setError(null)
-      const detail = await getVotingDetail(externalId)
-      setVoting(detail)
-      if (detail.currentUserOptionExternalId) {
-        setSelectedOption(detail.currentUserOptionExternalId)
-      } else if (detail.options.length > 0) {
-        setSelectedOption(detail.options[0].externalId)
+        const act = await getActivity(detail.activityExternalId)
+        if (cancelled) return
+        setActivity(act)
+
+        if (detail.status === 'RESOLVED') {
+          const res = await getVotingResults(externalId)
+          if (cancelled) return
+          setResults(res)
+        }
+      } catch (err) {
+        if (cancelled) return
+        setError(getApiErrorMessage(err, 'Error al cargar el detalle de la votación'))
+      } finally {
+        if (!cancelled) setLoading(false)
       }
-
-      const act = await getActivity(detail.activityExternalId)
-      setActivity(act)
-
-      if (detail.status === 'RESOLVED') {
-        const res = await getVotingResults(externalId)
-        setResults(res)
-      }
-    } catch (err) {
-      setError(getApiErrorMessage(err, 'Error al cargar el detalle de la votación'))
-    } finally {
-      setLoading(false)
     }
-  }
+
+    load()
+    return () => {
+      cancelled = true
+    }
+  }, [externalId])
 
   async function handleVoteSubmit(e: FormEvent) {
     e.preventDefault()
@@ -260,7 +267,7 @@ export function VotingPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={(e) => void handleVoteSubmit(e)} className="space-y-4">
+            <form onSubmit={handleVoteSubmit} className="space-y-4">
               <div className="space-y-3" role="radiogroup" aria-label="Opciones de votación">
                 {voting.options.map((opt) => {
                   const isSelected = selectedOption === opt.externalId
