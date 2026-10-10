@@ -219,7 +219,7 @@ export function AdminUsersTab() {
                           size="sm"
                           variant={item.role === 'ADMIN' ? 'outline' : 'default'}
                           disabled={busyId === item.id}
-                          onClick={() => void handleRoleChange(item)}
+                          onClick={() => handleRoleChange(item)}
                         >
                           {item.role === 'ADMIN' ? 'Quitar administrador' : 'Hacer administrador'}
                         </Button>

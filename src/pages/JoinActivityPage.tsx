@@ -118,7 +118,7 @@ export function JoinActivityPage() {
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <Button type="button" disabled={joining} onClick={() => void handleJoin()}>
+          <Button type="button" disabled={joining} onClick={handleJoin}>
             {joining ? 'Sumándome…' : 'Sumarme ahora'}
           </Button>
           <Link
