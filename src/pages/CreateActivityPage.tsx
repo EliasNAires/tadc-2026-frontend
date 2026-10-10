@@ -9,7 +9,10 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
 import { createActivity, getApiErrorMessage } from '@/lib/api'
 import { localDateTimeToIso } from '@/lib/datetime'
 
@@ -118,35 +121,24 @@ export function CreateActivityPage() {
             <CardTitle>1. Datos generales</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5 sm:col-span-2">
-              <label htmlFor="title" className="text-sm font-medium">
-                Título
-              </label>
+            <FormField label="Título" htmlFor="title" className="sm:col-span-2">
               <Input
                 id="title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
               />
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <label htmlFor="description" className="text-sm font-medium">
-                Descripción
-              </label>
-              <textarea
+            </FormField>
+            <FormField label="Descripción" htmlFor="description" className="sm:col-span-2">
+              <Textarea
                 id="description"
-                className="min-h-20 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="activityType" className="text-sm font-medium">
-                Tipo
-              </label>
-              <select
+            </FormField>
+            <FormField label="Tipo" htmlFor="activityType">
+              <Select
                 id="activityType"
-                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
                 value={activityType}
                 onChange={(e) => setActivityType(e.target.value)}
                 required
@@ -154,12 +146,9 @@ export function CreateActivityPage() {
                 <option value="AIRE_LIBRE">Al aire libre</option>
                 <option value="TECHADA">Techada</option>
                 <option value="MIXTA">Mixta</option>
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="scheduledAt" className="text-sm font-medium">
-                Fecha y horario
-              </label>
+              </Select>
+            </FormField>
+            <FormField label="Fecha y horario" htmlFor="scheduledAt">
               <Input
                 id="scheduledAt"
                 type="datetime-local"
@@ -168,11 +157,8 @@ export function CreateActivityPage() {
                 onChange={(e) => setScheduledAtLocal(e.target.value)}
                 required
               />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="minParticipants" className="text-sm font-medium">
-                Mín. participantes
-              </label>
+            </FormField>
+            <FormField label="Mín. participantes" htmlFor="minParticipants">
               <Input
                 id="minParticipants"
                 type="number"
@@ -181,11 +167,8 @@ export function CreateActivityPage() {
                 onChange={(e) => setMinParticipants(Number(e.target.value))}
                 required
               />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="maxParticipants" className="text-sm font-medium">
-                Máx. participantes
-              </label>
+            </FormField>
+            <FormField label="Máx. participantes" htmlFor="maxParticipants">
               <Input
                 id="maxParticipants"
                 type="number"
@@ -194,7 +177,7 @@ export function CreateActivityPage() {
                 onChange={(e) => setMaxParticipants(Number(e.target.value))}
                 required
               />
-            </div>
+            </FormField>
           </CardContent>
         </Card>
 
@@ -215,10 +198,7 @@ export function CreateActivityPage() {
             <CardTitle>3. Condiciones de clima</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label htmlFor="maxRainProbability" className="text-sm font-medium">
-                Prob. lluvia máx. (%)
-              </label>
+            <FormField label="Prob. lluvia máx. (%)" htmlFor="maxRainProbability">
               <Input
                 id="maxRainProbability"
                 type="number"
@@ -228,11 +208,8 @@ export function CreateActivityPage() {
                 onChange={(e) => setMaxRainProbability(Number(e.target.value))}
                 required
               />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="maxWindSpeed" className="text-sm font-medium">
-                Viento máx. (km/h)
-              </label>
+            </FormField>
+            <FormField label="Viento máx. (km/h)" htmlFor="maxWindSpeed">
               <Input
                 id="maxWindSpeed"
                 type="number"
@@ -240,11 +217,8 @@ export function CreateActivityPage() {
                 onChange={(e) => setMaxWindSpeed(Number(e.target.value))}
                 required
               />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="minTemperature" className="text-sm font-medium">
-                Temp. mín. (°C)
-              </label>
+            </FormField>
+            <FormField label="Temp. mín. (°C)" htmlFor="minTemperature">
               <Input
                 id="minTemperature"
                 type="number"
@@ -252,11 +226,8 @@ export function CreateActivityPage() {
                 onChange={(e) => setMinTemperature(Number(e.target.value))}
                 required
               />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="maxTemperature" className="text-sm font-medium">
-                Temp. máx. (°C)
-              </label>
+            </FormField>
+            <FormField label="Temp. máx. (°C)" htmlFor="maxTemperature">
               <Input
                 id="maxTemperature"
                 type="number"
@@ -264,22 +235,22 @@ export function CreateActivityPage() {
                 onChange={(e) => setMaxTemperature(Number(e.target.value))}
                 required
               />
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <label htmlFor="warningAnticipation" className="text-sm font-medium">
-                Avisarme con anticipación de
-              </label>
-              <select
+            </FormField>
+            <FormField
+              label="Avisarme con anticipación de"
+              htmlFor="warningAnticipation"
+              className="sm:col-span-2"
+            >
+              <Select
                 id="warningAnticipation"
-                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
                 value={warningAnticipation}
                 onChange={(e) => setWarningAnticipation(e.target.value)}
               >
                 <option value="PT12H">12 horas antes</option>
                 <option value="PT24H">24 horas antes</option>
                 <option value="PT48H">48 horas antes</option>
-              </select>
-            </div>
+              </Select>
+            </FormField>
           </CardContent>
         </Card>
 
@@ -292,10 +263,7 @@ export function CreateActivityPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label htmlFor="joinClosesHoursBefore" className="text-sm font-medium">
-                Cierre de inscripción (hs antes)
-              </label>
+            <FormField label="Cierre de inscripción (hs antes)" htmlFor="joinClosesHoursBefore">
               <Input
                 id="joinClosesHoursBefore"
                 type="number"
@@ -304,11 +272,8 @@ export function CreateActivityPage() {
                 onChange={(e) => setJoinClosesHoursBefore(Number(e.target.value))}
                 required
               />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="leaveClosesHoursBefore" className="text-sm font-medium">
-                Cierre de baja (hs antes)
-              </label>
+            </FormField>
+            <FormField label="Cierre de baja (hs antes)" htmlFor="leaveClosesHoursBefore">
               <Input
                 id="leaveClosesHoursBefore"
                 type="number"
@@ -317,11 +282,8 @@ export function CreateActivityPage() {
                 onChange={(e) => setLeaveClosesHoursBefore(Number(e.target.value))}
                 required
               />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="votingClosesHoursBefore" className="text-sm font-medium">
-                Cierre de votación (hs antes)
-              </label>
+            </FormField>
+            <FormField label="Cierre de votación (hs antes)" htmlFor="votingClosesHoursBefore">
               <Input
                 id="votingClosesHoursBefore"
                 type="number"
@@ -330,11 +292,12 @@ export function CreateActivityPage() {
                 onChange={(e) => setVotingClosesHoursBefore(Number(e.target.value))}
                 required
               />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="requiredQuorum" className="text-sm font-medium">
-                Quórum requerido
-              </label>
+            </FormField>
+            <FormField
+              label="Quórum requerido"
+              htmlFor="requiredQuorum"
+              hint={`Cantidad mínima de votos para que la votación sea válida. Entre ${minParticipants} y ${maxParticipants} (mín. y máx. de participantes).`}
+            >
               <Input
                 id="requiredQuorum"
                 type="number"
@@ -342,13 +305,10 @@ export function CreateActivityPage() {
                 max={maxParticipants}
                 value={requiredQuorum}
                 onChange={(e) => setRequiredQuorum(Number(e.target.value))}
+                aria-describedby="requiredQuorum-hint"
                 required
               />
-              <p className="text-xs text-muted-foreground">
-                Cantidad mínima de votos para que la votación sea válida. Entre{' '}
-                {minParticipants} y {maxParticipants} (mín. y máx. de participantes).
-              </p>
-            </div>
+            </FormField>
           </CardContent>
         </Card>
 
@@ -357,10 +317,7 @@ export function CreateActivityPage() {
             <CardTitle>5. Reprogramación</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-3">
-            <div className="space-y-1.5">
-              <label htmlFor="maxDaysAfter" className="text-sm font-medium">
-                Días máx. adelante
-              </label>
+            <FormField label="Días máx. adelante" htmlFor="maxDaysAfter">
               <Input
                 id="maxDaysAfter"
                 type="number"
@@ -369,11 +326,8 @@ export function CreateActivityPage() {
                 onChange={(e) => setMaxDaysAfter(Number(e.target.value))}
                 required
               />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="allowedFrom" className="text-sm font-medium">
-                Horario desde
-              </label>
+            </FormField>
+            <FormField label="Horario desde" htmlFor="allowedFrom">
               <Input
                 id="allowedFrom"
                 type="time"
@@ -381,11 +335,8 @@ export function CreateActivityPage() {
                 onChange={(e) => setAllowedFrom(e.target.value)}
                 required
               />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="allowedTo" className="text-sm font-medium">
-                Horario hasta
-              </label>
+            </FormField>
+            <FormField label="Horario hasta" htmlFor="allowedTo">
               <Input
                 id="allowedTo"
                 type="time"
@@ -393,7 +344,7 @@ export function CreateActivityPage() {
                 onChange={(e) => setAllowedTo(e.target.value)}
                 required
               />
-            </div>
+            </FormField>
           </CardContent>
         </Card>
 

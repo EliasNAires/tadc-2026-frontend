@@ -9,7 +9,9 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import { getApiErrorMessage, signupRequest } from '@/lib/api'
 import { deriveUsernameFromEmail, isValidEmail, normalizeEmail } from '@/lib/email'
 
@@ -22,7 +24,6 @@ export function RegisterPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [phone, setPhone] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -79,10 +80,18 @@ export function RegisterPage() {
           </CardHeader>
           <CardContent>
             <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-              <div className="space-y-1.5">
-                <label htmlFor="email" className="text-sm font-medium">
-                  Email
-                </label>
+              <FormField
+                label="Email"
+                htmlFor="email"
+                invalid={emailInvalid}
+                hint={
+                  emailInvalid
+                    ? 'Ingresá un email válido, por ejemplo vos@ejemplo.com'
+                    : derivedUsername
+                      ? `Tu nombre visible va a ser “${derivedUsername}”.`
+                      : 'Tu nombre visible se arma con lo que va antes de la @.'
+                }
+              >
                 <Input
                   id="email"
                   name="email"
@@ -95,79 +104,26 @@ export function RegisterPage() {
                   aria-describedby="email-hint"
                   required
                 />
-                <p
-                  id="email-hint"
-                  className={
-                    emailInvalid ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'
-                  }
-                >
-                  {emailInvalid
-                    ? 'Ingresá un email válido, por ejemplo vos@ejemplo.com'
-                    : derivedUsername
-                      ? `Tu nombre visible va a ser “${derivedUsername}”.`
-                      : 'Tu nombre visible se arma con lo que va antes de la @.'}
-                </p>
-              </div>
-              <div className="space-y-1.5">
-                <label htmlFor="password" className="text-sm font-medium">
-                  Contraseña
-                </label>
-                <div className="relative">
-                  <Input
-                    id="password"
-                    name="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="pr-10"
-                    minLength={3}
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                    aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                  >
-                    {showPassword ? (
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="20"
-                        height="20"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                        <line x1="1" y1="1" x2="23" y2="23" />
-                      </svg>
-                    ) : (
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="20"
-                        height="20"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                        <circle cx="12" cy="12" r="3" />
-                      </svg>
-                    )}
-                  </button>
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <label htmlFor="phone" className="text-sm font-medium">
-                  Teléfono <span className="text-muted-foreground">(opcional)</span>
-                </label>
+              </FormField>
+              <FormField label="Contraseña" htmlFor="password">
+                <PasswordInput
+                  id="password"
+                  name="password"
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  minLength={3}
+                  required
+                />
+              </FormField>
+              <FormField
+                label={
+                  <>
+                    Teléfono <span className="text-muted-foreground">(opcional)</span>
+                  </>
+                }
+                htmlFor="phone"
+              >
                 <Input
                   id="phone"
                   name="phone"
@@ -179,7 +135,7 @@ export function RegisterPage() {
                   pattern="^\+[1-9]\d{6,14}$"
                   title="Formato internacional, ej. +5491112345678"
                 />
-              </div>
+              </FormField>
               {error ? (
                 <p className="text-sm text-destructive" role="alert">
                   {error}
