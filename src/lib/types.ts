@@ -216,6 +216,7 @@ export type NotificationType =
   | 'CANCELLED'
   | 'UNFAVORABLE_WEATHER'
   | 'VOTING_OPENED'
+  | 'UPDATED'
 
 export type NotificationCta = 'VIEW_ACTIVITY' | 'VOTE' | null
 

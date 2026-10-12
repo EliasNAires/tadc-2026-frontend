@@ -84,6 +84,14 @@ export async function createActivity(body: CreateActivityBody): Promise<Activity
   return data
 }
 
+export async function updateActivity(
+  externalId: string,
+  body: CreateActivityBody,
+): Promise<ActivityDetail> {
+  const { data } = await apiClient.put<ActivityDetail>(`/api/activities/${externalId}`, body)
+  return data
+}
+
 export async function getActivity(externalId: string): Promise<ActivityDetail> {
   const { data } = await apiClient.get<ActivityDetail>(`/api/activities/${externalId}`)
   return data

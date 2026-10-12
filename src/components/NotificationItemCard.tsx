@@ -5,6 +5,7 @@ import {
   CalendarX,
   Clock,
   CloudRain,
+  Pencil,
   Vote,
   Bell,
   Check,
@@ -59,6 +60,12 @@ function getNotificationConfig(type: NotificationType) {
         icon: Vote,
         iconBg: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-400',
         badgeLabel: 'Votación',
+      }
+    case 'UPDATED':
+      return {
+        icon: Pencil,
+        iconBg: 'bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-400',
+        badgeLabel: 'Modificada',
       }
     default:
       return {

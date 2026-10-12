@@ -11,7 +11,7 @@ import { AlertTriangle } from 'lucide-react'
 
 export function ActivityDetailPage() {
   const { externalId = '' } = useParams<{ externalId: string }>()
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, isAdmin } = useAuth()
 
   const {
     activity,
@@ -34,6 +34,12 @@ export function ActivityDetailPage() {
     activity?.organizerId &&
     activity.organizerId.toLowerCase() === user.id.toLowerCase(),
   )
+
+  const canEdit =
+    (isOrganizer || isAdmin) &&
+    !openVoting &&
+    activity?.status !== 'CANCELADA' &&
+    activity?.status !== 'FINALIZADA'
 
   if (loading) {
     return (
@@ -70,6 +76,7 @@ export function ActivityDetailPage() {
           externalId={externalId}
           status={activity.status}
           isOrganizer={isOrganizer}
+          canEdit={canEdit}
           isParticipant={isParticipant}
           isAuthenticated={isAuthenticated}
           busy={busy}

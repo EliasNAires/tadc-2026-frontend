@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { Check, Share2, Trash2, UserMinus, UserPlus } from 'lucide-react'
+import { Check, Pencil, Share2, Trash2, UserMinus, UserPlus } from 'lucide-react'
 
 interface ActivityActionsProps {
   externalId: string
   status: string
   isOrganizer: boolean
+  canEdit: boolean
   isParticipant: boolean
   isAuthenticated: boolean
   busy: boolean
@@ -20,6 +21,7 @@ export function ActivityActions({
   externalId,
   status,
   isOrganizer,
+  canEdit,
   isParticipant,
   isAuthenticated,
   busy,
@@ -98,6 +100,16 @@ export function ActivityActions({
             Bajarme de la actividad
           </Button>
         )
+      ) : null}
+
+      {canEdit ? (
+        <Link
+          to={`/activities/${externalId}/edit`}
+          className="inline-flex h-10 items-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 shadow-2xs hover:bg-slate-50 hover:border-slate-400 hover:shadow-xs hover:-translate-y-0.5 transition-all duration-200"
+        >
+          <Pencil className="mr-2 h-4 w-4 text-slate-600" />
+          Editar actividad
+        </Link>
       ) : null}
 
       {isOrganizer && status !== 'CANCELADA' ? (

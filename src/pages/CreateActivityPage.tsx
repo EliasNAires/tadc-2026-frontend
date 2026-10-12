@@ -7,8 +7,9 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { createActivity, getApiErrorMessage } from '@/lib/api'
-import { localDateTimeToIso } from '@/lib/datetime'
+import { createActivity, getApiErrorMessage, updateActivity } from '@/lib/api'
+import { formatTimeOnly, localDateTimeToIso } from '@/lib/datetime'
+import type { ActivityDetail } from '@/lib/types'
 
 function toDatetimeLocalValue(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -22,33 +23,59 @@ function defaultScheduledAtLocal(): string {
   return toDatetimeLocalValue(date)
 }
 
-export function CreateActivityPage() {
+type CreateActivityPageProps = {
+  /** Actividad existente: el formulario arranca precargado y guardar hace PUT (F-020). */
+  initial?: ActivityDetail
+}
+
+export function CreateActivityPage({ initial }: CreateActivityPageProps = {}) {
   const navigate = useNavigate()
+  const isEdit = Boolean(initial)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [activityType, setActivityType] = useState('AIRE_LIBRE')
-  const [scheduledAtLocal, setScheduledAtLocal] = useState(defaultScheduledAtLocal)
-  const [minParticipants, setMinParticipants] = useState(2)
-  const [maxParticipants, setMaxParticipants] = useState(12)
-  const [location, setLocation] = useState<LocationSelection | null>(null)
+  const [title, setTitle] = useState(initial?.title ?? '')
+  const [description, setDescription] = useState(initial?.description ?? '')
+  const [activityType, setActivityType] = useState(initial?.activityType ?? 'AIRE_LIBRE')
+  const [scheduledAtLocal, setScheduledAtLocal] = useState(() =>
+    initial ? toDatetimeLocalValue(new Date(initial.scheduledAt)) : defaultScheduledAtLocal(),
+  )
+  const [minParticipants, setMinParticipants] = useState(initial?.minParticipants ?? 2)
+  const [maxParticipants, setMaxParticipants] = useState(initial?.maxParticipants ?? 12)
+  const [location, setLocation] = useState<LocationSelection | null>(
+    initial
+      ? {
+          locationName: initial.locationName,
+          latitude: initial.latitude,
+          longitude: initial.longitude,
+        }
+      : null,
+  )
 
-  const [maxRainProbability, setMaxRainProbability] = useState(40)
-  const [maxWindSpeed, setMaxWindSpeed] = useState(30)
-  const [minTemperature, setMinTemperature] = useState(10)
-  const [maxTemperature, setMaxTemperature] = useState(32)
-  const [warningAnticipation, setWarningAnticipation] = useState('PT24H')
+  const [maxRainProbability, setMaxRainProbability] = useState(initial?.maxRainProbability ?? 40)
+  const [maxWindSpeed, setMaxWindSpeed] = useState(initial?.maxWindSpeed ?? 30)
+  const [minTemperature, setMinTemperature] = useState(initial?.minTemperature ?? 10)
+  const [maxTemperature, setMaxTemperature] = useState(initial?.maxTemperature ?? 32)
+  const [warningAnticipation, setWarningAnticipation] = useState(
+    initial?.warningAnticipation ?? 'PT24H',
+  )
 
-  const [joinClosesHoursBefore, setJoinClosesHoursBefore] = useState(12)
-  const [leaveClosesHoursBefore, setLeaveClosesHoursBefore] = useState(6)
-  const [votingClosesHoursBefore, setVotingClosesHoursBefore] = useState(6)
-  const [requiredQuorum, setRequiredQuorum] = useState(2)
+  const [joinClosesHoursBefore, setJoinClosesHoursBefore] = useState(
+    initial?.joinClosesHoursBefore ?? 12,
+  )
+  const [leaveClosesHoursBefore, setLeaveClosesHoursBefore] = useState(
+    initial?.leaveClosesHoursBefore ?? 6,
+  )
+  const [votingClosesHoursBefore, setVotingClosesHoursBefore] = useState(
+    initial?.votingClosesHoursBefore ?? 6,
+  )
+  const [requiredQuorum, setRequiredQuorum] = useState(initial?.requiredQuorum ?? 2)
 
-  const [maxDaysAfter, setMaxDaysAfter] = useState(7)
-  const [allowedFrom, setAllowedFrom] = useState('08:00')
-  const [allowedTo, setAllowedTo] = useState('20:00')
+  const [maxDaysAfter, setMaxDaysAfter] = useState(initial?.maxDaysAfter ?? 7)
+  const [allowedFrom, setAllowedFrom] = useState(
+    initial ? formatTimeOnly(initial.allowedFrom) : '08:00',
+  )
+  const [allowedTo, setAllowedTo] = useState(initial ? formatTimeOnly(initial.allowedTo) : '20:00')
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -69,7 +96,7 @@ export function CreateActivityPage() {
     }
     setSubmitting(true)
     try {
-      const created = await createActivity({
+      const body = {
         title: title.trim(),
         description: description.trim(),
         activityType: activityType.trim(),
@@ -91,10 +118,18 @@ export function CreateActivityPage() {
         maxDaysAfter,
         allowedFrom,
         allowedTo,
-      })
-      navigate(`/activities/${created.externalId}`, { replace: true })
+      }
+      const saved = initial
+        ? await updateActivity(initial.externalId, body)
+        : await createActivity(body)
+      navigate(`/activities/${saved.externalId}`, { replace: true })
     } catch (err) {
-      setError(getApiErrorMessage(err, 'No se pudo crear la actividad'))
+      setError(
+        getApiErrorMessage(
+          err,
+          isEdit ? 'No se pudo guardar la actividad' : 'No se pudo crear la actividad',
+        ),
+      )
     } finally {
       setSubmitting(false)
     }
@@ -103,8 +138,14 @@ export function CreateActivityPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-brand-navy">Crear actividad</h1>
-        <p className="text-muted-foreground">Completá cada grupo y publicá cuando esté listo.</p>
+        <h1 className="text-2xl font-bold text-brand-navy">
+          {isEdit ? 'Editar actividad' : 'Crear actividad'}
+        </h1>
+        <p className="text-muted-foreground">
+          {isEdit
+            ? 'Modificá los datos y guardá los cambios.'
+            : 'Completá cada grupo y publicá cuando esté listo.'}
+        </p>
       </div>
 
       <form className="space-y-4" onSubmit={handleSubmit}>
@@ -343,9 +384,18 @@ export function CreateActivityPage() {
 
         <div className="flex flex-wrap gap-3">
           <Button type="submit" disabled={submitting}>
-            {submitting ? 'Publicando…' : 'Publicar actividad'}
+            {isEdit
+              ? submitting
+                ? 'Guardando…'
+                : 'Guardar cambios'
+              : submitting
+                ? 'Publicando…'
+                : 'Publicar actividad'}
           </Button>
-          <Link to="/me/activities" className="inline-flex h-10 items-center text-sm text-primary">
+          <Link
+            to={initial ? `/activities/${initial.externalId}` : '/me/activities'}
+            className="inline-flex h-10 items-center text-sm text-primary"
+          >
             Cancelar
           </Link>
         </div>

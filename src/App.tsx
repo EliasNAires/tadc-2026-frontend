@@ -5,6 +5,7 @@ import { NotificationProvider } from '@/context/NotificationContext'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { ActivityDetailPage } from '@/pages/ActivityDetailPage'
 import { CreateActivityPage } from '@/pages/CreateActivityPage'
+import { EditActivityPage } from '@/pages/EditActivityPage'
 import { ExplorePage } from '@/pages/ExplorePage'
 import { JoinActivityPage } from '@/pages/JoinActivityPage'
 import { LoginPage } from '@/pages/LoginPage'
@@ -34,6 +35,7 @@ export default function App() {
                 <Route path="/" element={<ExplorePage />} />
                 <Route path="/activities/new" element={<CreateActivityPage />} />
                 <Route path="/activities/:externalId" element={<ActivityDetailPage />} />
+                <Route path="/activities/:externalId/edit" element={<EditActivityPage />} />
                 <Route path="/votings/:externalId" element={<VotingPage />} />
                 <Route path="/me/activities" element={<MyActivitiesPage />} />
                 <Route path="/me/notifications" element={<NotificationsPage />} />
