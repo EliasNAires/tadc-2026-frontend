@@ -1,48 +1,32 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ActivityCard } from '@/components/ActivityCard'
+import { RefreshingIndicator } from '@/components/RefreshingIndicator'
 import { Button } from '@/components/ui/button'
-import { getApiErrorMessage, getMyActivities } from '@/lib/api'
+import { useMyActivities } from '@/hooks/queries/activities'
+import { getApiErrorMessage } from '@/lib/api'
+import type { MyActivitiesRole } from '@/lib/queryKeys'
 import { cn } from '@/lib/utils'
-import type { MyActivityItem } from '@/lib/types'
 
-type RoleFilter = 'all' | 'organizer' | 'participant'
+type RoleFilter = MyActivitiesRole
 type StatusFilter =
   'active' | 'all' | 'PROPUESTA' | 'CONFIRMADA' | 'REPROGRAMADA' | 'CANCELADA' | 'FINALIZADA'
 
 export function MyActivitiesPage() {
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('active')
-  const [items, setItems] = useState<MyActivityItem[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    let cancelled = false
-    async function load() {
-      setLoading(true)
-      setError(null)
-      try {
-        const data = await getMyActivities(roleFilter)
-        if (!cancelled) setItems(data.items)
-      } catch (err) {
-        if (!cancelled) {
-          setError(getApiErrorMessage(err, 'No se pudieron cargar tus actividades'))
-          setItems([])
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    load()
-    return () => {
-      cancelled = true
-    }
-  }, [roleFilter])
+  const myActivitiesQuery = useMyActivities(roleFilter)
+  const loading = myActivitiesQuery.isPending
+  const refreshing = myActivitiesQuery.isFetching && !myActivitiesQuery.isPending
+  const error =
+    myActivitiesQuery.error && !myActivitiesQuery.data
+      ? getApiErrorMessage(myActivitiesQuery.error, 'No se pudieron cargar tus actividades')
+      : null
 
   /** Orden único: de la más próxima a la más lejana (ascendente por `scheduledAt`). */
   const visibleItems = useMemo(() => {
-    return items
+    return (myActivitiesQuery.data?.items ?? [])
       .filter((item) => {
         if (statusFilter === 'active') {
           return item.status !== 'CANCELADA' && item.status !== 'FINALIZADA'
@@ -53,7 +37,7 @@ export function MyActivitiesPage() {
         return item.status === statusFilter
       })
       .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
-  }, [items, statusFilter])
+  }, [myActivitiesQuery.data, statusFilter])
 
   const hasFilters = statusFilter !== 'all' || roleFilter !== 'all'
 
@@ -122,18 +106,21 @@ export function MyActivitiesPage() {
           </select>
         </div>
 
-        {hasFilters ? (
-          <button
-            type="button"
-            className="cursor-pointer px-1 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:ml-auto"
-            onClick={() => {
-              setRoleFilter('all')
-              setStatusFilter('all')
-            }}
-          >
-            Limpiar
-          </button>
-        ) : null}
+        <div className="flex items-center gap-2 sm:ml-auto">
+          <RefreshingIndicator active={refreshing} />
+          {hasFilters ? (
+            <button
+              type="button"
+              className="cursor-pointer px-1 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              onClick={() => {
+                setRoleFilter('all')
+                setStatusFilter('all')
+              }}
+            >
+              Limpiar
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {loading ? (

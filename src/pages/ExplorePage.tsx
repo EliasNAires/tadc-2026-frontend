@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ActivityCard } from '@/components/ActivityCard'
+import { RefreshingIndicator } from '@/components/RefreshingIndicator'
 import { Button } from '@/components/ui/button'
+import { useSearchActivities } from '@/hooks/queries/activities'
 import { ACTIVITY_TYPE_LABEL, ACTIVITY_TYPES } from '@/lib/activityTypes'
-import { getApiErrorMessage, searchActivities } from '@/lib/api'
+import { getApiErrorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import type { ActivitySummary } from '@/lib/types'
 
 const PAGE_SIZE = 20
 
@@ -19,43 +20,23 @@ type Filters = {
 const INITIAL_FILTERS: Filters = { type: '', location: '', date: '', page: 0 }
 
 export function ExplorePage() {
-  // Filtros aplicados: cada cambio dispara exactamente una búsqueda (useEffect de abajo).
+  // Filtros aplicados: son la clave de la query, cada cambio dispara exactamente una búsqueda.
   const [filters, setFilters] = useState<Filters>(INITIAL_FILTERS)
   // Borradores de los inputs: se aplican a `filters` recién al tocar "Buscar".
   const [locationDraft, setLocationDraft] = useState('')
   const [dateDraft, setDateDraft] = useState('')
-  const [items, setItems] = useState<ActivitySummary[]>([])
-  const [total, setTotal] = useState(0)
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+
+  const searchQuery = useSearchActivities({ ...filters, size: PAGE_SIZE })
+  const loading = searchQuery.isPending
+  const refreshing = searchQuery.isFetching && !searchQuery.isPending
+  const error = searchQuery.error
+    ? getApiErrorMessage(searchQuery.error, 'No se pudieron cargar las actividades')
+    : null
+  const items = searchQuery.data?.items ?? []
+  const total = searchQuery.data ? (searchQuery.data.total ?? searchQuery.data.totalElements) : 0
 
   const { type, page } = filters
   const totalPages = total === 0 ? 0 : Math.ceil(total / PAGE_SIZE)
-
-  useEffect(() => {
-    let cancelled = false
-    async function search() {
-      setLoading(true)
-      setError(null)
-      try {
-        const result = await searchActivities({ ...filters, size: PAGE_SIZE })
-        if (cancelled) return
-        setItems(result.items)
-        setTotal(result.total ?? result.totalElements)
-      } catch (err) {
-        if (cancelled) return
-        setError(getApiErrorMessage(err, 'No se pudieron cargar las actividades'))
-        setItems([])
-        setTotal(0)
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    search()
-    return () => {
-      cancelled = true
-    }
-  }, [filters])
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault()
@@ -164,6 +145,7 @@ export function ExplorePage() {
 
           {/* Action Buttons */}
           <div className="flex items-center gap-2 sm:ml-auto">
+            <RefreshingIndicator active={refreshing} />
             {type || locationDraft || dateDraft ? (
               <button
                 type="button"

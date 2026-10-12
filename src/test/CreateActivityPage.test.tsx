@@ -1,10 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createActivity, updateActivity } from '@/lib/api'
 import type { ActivityDetail } from '@/lib/types'
 import { CreateActivityPage } from '@/pages/CreateActivityPage'
+import { renderWithProviders } from '@/test/renderWithProviders'
 
 vi.mock('@/lib/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/api')>()
@@ -75,7 +76,7 @@ const mockCreatedActivity: ActivityDetail = {
 }
 
 function renderCreateActivityPage() {
-  return render(
+  return renderWithProviders(
     <MemoryRouter initialEntries={['/activities/new']}>
       <Routes>
         <Route path="/activities/new" element={<CreateActivityPage />} />
@@ -288,7 +289,7 @@ describe('CreateActivityPage', () => {
   it('en modo edición precarga los valores y guarda con updateActivity', async () => {
     const user = userEvent.setup()
     updateActivityMock.mockResolvedValue({ ...mockCreatedActivity, title: 'Pádel nocturno' })
-    render(
+    renderWithProviders(
       <MemoryRouter initialEntries={['/activities/new-act-123/edit']}>
         <Routes>
           <Route

@@ -41,6 +41,7 @@ const defaultContextValue = {
   items: [mockUnreadItem, mockUnreadItem2],
   activeTab: 'unread' as const,
   loading: false,
+  refreshing: false,
   loadError: null,
   actionLoading: false,
   actionError: null,

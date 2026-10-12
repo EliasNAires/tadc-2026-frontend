@@ -1,20 +1,12 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react'
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { useAuth } from '@/auth/AuthProvider'
 import {
-  getApiErrorMessage,
-  getNotifications,
-  getUnreadNotificationsCount,
-  markNotificationAsRead as markNotificationAsReadApi,
-  markNotificationsAsReadBulk as markNotificationsAsReadBulkApi,
-} from '@/lib/api'
+  useMarkNotificationAsRead,
+  useMarkNotificationsAsReadBulk,
+  useNotifications,
+  useUnreadCount,
+} from '@/hooks/queries/notifications'
+import { getApiErrorMessage } from '@/lib/api'
 import type { NotificationItem } from '@/lib/types'
 
 export type FilterTab = 'unread' | 'read'
@@ -24,6 +16,7 @@ type NotificationContextValue = {
   items: NotificationItem[]
   activeTab: FilterTab
   loading: boolean
+  refreshing: boolean
   loadError: string | null
   actionLoading: boolean
   actionError: string | null
@@ -39,18 +32,19 @@ type NotificationContextValue = {
 const NotificationContext = createContext<NotificationContextValue | null>(null)
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
-  const { token, isAuthenticated } = useAuth()
-  const [unreadCount, setUnreadCount] = useState<number>(0)
-  const [items, setItems] = useState<NotificationItem[]>([])
-  const [activeTab, setActiveTab] = useState<FilterTab>('unread')
-  const [loading, setLoading] = useState(false)
-  const [loadError, setLoadError] = useState<string | null>(null)
-  const [actionLoading, setActionLoading] = useState(false)
+  const { isAuthenticated } = useAuth()
+  const [activeTab, setActiveTabState] = useState<FilterTab>('unread')
   const [actionError, setActionError] = useState<string | null>(null)
   const [isPageMounted, setIsPageMounted] = useState(false)
-  const [reloadTrigger, setReloadTrigger] = useState(0)
+
+  // El badge se consulta siempre que haya sesión; la lista, solo con la bandeja montada.
+  const unreadCountQuery = useUnreadCount(isAuthenticated)
+  const listQuery = useNotifications(activeTab === 'read', isAuthenticated && isPageMounted)
+  const markAsReadMutation = useMarkNotificationAsRead()
+  const markBulkMutation = useMarkNotificationsAsReadBulk()
 
   const registerPage = useCallback(() => {
+    setActionError(null)
     setIsPageMounted(true)
   }, [])
 
@@ -58,161 +52,68 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     setIsPageMounted(false)
   }, [])
 
+  const setActiveTab = useCallback((tab: FilterTab) => {
+    setActionError(null)
+    setActiveTabState(tab)
+  }, [])
+
   const clearActionError = useCallback(() => {
     setActionError(null)
   }, [])
 
+  const { refetch } = listQuery
   const fetchItems = useCallback(() => {
-    setReloadTrigger((k) => k + 1)
-  }, [])
+    refetch()
+  }, [refetch])
 
-  // Limpiar estado en logout o desautenticación
-  useEffect(() => {
-    if (!token || !isAuthenticated) {
-      setUnreadCount(0)
-      setItems([])
-      setLoadError(null)
-      setActionError(null)
-      setLoading(false)
-    }
-  }, [token, isAuthenticated])
-
-  // Polling unificado y carga de datos
-  useEffect(() => {
-    let cancelled = false
-    if (!token || !isAuthenticated) {
-      return
-    }
-
-    const poll = async (isBackground = false) => {
-      if (isPageMounted) {
-        if (!isBackground) {
-          setLoading(true)
-          setLoadError(null)
-          setActionError(null)
-        }
-        try {
-          const isRead = activeTab === 'read'
-          const res = await getNotifications(isRead)
-          if (cancelled) return
-          setItems(res.items)
-
-          if (activeTab === 'unread') {
-            setUnreadCount(res.items.length)
-          } else {
-            const countRes = await getUnreadNotificationsCount()
-            if (!cancelled) setUnreadCount(countRes.unreadCount)
-          }
-        } catch (err) {
-          if (cancelled) return
-          if (!isBackground) {
-            setLoadError(getApiErrorMessage(err, 'No se pudieron cargar las notificaciones.'))
-            setItems([])
-          }
-        } finally {
-          if (!cancelled && !isBackground) {
-            setLoading(false)
-          }
-        }
-      } else {
-        // Solo unread-count para el badge global
-        try {
-          const countRes = await getUnreadNotificationsCount()
-          if (!cancelled) setUnreadCount(countRes.unreadCount)
-        } catch {
-          // En background no bloqueamos la interfaz
-        }
-      }
-    }
-
-    // Carga inicial al montar o cambiar dependencias
-    poll(false)
-
-    // Polling cada 30 segundos
-    const intervalId = setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        poll(true)
-      }
-    }, 30000)
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        poll(true)
-      }
-    }
-    const handleFocus = () => {
-      poll(true)
-    }
-
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-    window.addEventListener('focus', handleFocus)
-
-    return () => {
-      cancelled = true
-      clearInterval(intervalId)
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-      window.removeEventListener('focus', handleFocus)
-    }
-  }, [token, isAuthenticated, activeTab, isPageMounted, reloadTrigger])
-
+  const { mutateAsync: markAsReadAsync } = markAsReadMutation
   const markAsRead = useCallback(
     async (externalId: string) => {
-      setActionLoading(true)
       setActionError(null)
       try {
-        await markNotificationAsReadApi(externalId)
-        if (activeTab === 'unread') {
-          setItems((prev) => prev.filter((i) => i.externalId !== externalId))
-          setUnreadCount((prev) => Math.max(0, prev - 1))
-        } else {
-          setItems((prev) =>
-            prev.map((i) => (i.externalId === externalId ? { ...i, read: true } : i)),
-          )
-        }
+        await markAsReadAsync(externalId)
       } catch (err) {
         setActionError(getApiErrorMessage(err, 'No se pudo marcar la notificación como leída.'))
         throw err
-      } finally {
-        setActionLoading(false)
       }
     },
-    [activeTab],
+    [markAsReadAsync],
   )
 
+  const { mutateAsync: markBulkAsync } = markBulkMutation
   const markBulkAsRead = useCallback(
     async (externalIds: string[]) => {
       if (externalIds.length === 0) return
-      const idsSet = new Set(externalIds)
-      setActionLoading(true)
       setActionError(null)
       try {
-        await markNotificationsAsReadBulkApi(externalIds)
-        if (activeTab === 'unread') {
-          setItems((prev) => prev.filter((i) => !idsSet.has(i.externalId)))
-          setUnreadCount((prev) => Math.max(0, prev - externalIds.length))
-        } else {
-          setItems((prev) => prev.map((i) => (idsSet.has(i.externalId) ? { ...i, read: true } : i)))
-        }
+        await markBulkAsync(externalIds)
       } catch (err) {
         setActionError(
           getApiErrorMessage(err, 'No se pudieron marcar las notificaciones seleccionadas.'),
         )
         throw err
-      } finally {
-        setActionLoading(false)
       }
     },
-    [activeTab],
+    [markBulkAsync],
   )
 
-  const effectiveCount = isAuthenticated ? unreadCount : 0
+  const unreadCount = isAuthenticated ? (unreadCountQuery.data?.unreadCount ?? 0) : 0
+  const items = listQuery.data?.items
+  const loading = isPageMounted && listQuery.isPending
+  const refreshing = listQuery.isFetching && !listQuery.isPending
+  const loadError =
+    listQuery.error && !listQuery.data
+      ? getApiErrorMessage(listQuery.error, 'No se pudieron cargar las notificaciones.')
+      : null
+  const actionLoading = markAsReadMutation.isPending || markBulkMutation.isPending
 
   const value = useMemo<NotificationContextValue>(
     () => ({
-      unreadCount: effectiveCount,
-      items,
+      unreadCount,
+      items: items ?? [],
       activeTab,
       loading,
+      refreshing,
       loadError,
       actionLoading,
       actionError,
@@ -225,10 +126,11 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       unregisterPage,
     }),
     [
-      effectiveCount,
+      unreadCount,
       items,
       activeTab,
       loading,
+      refreshing,
       loadError,
       actionLoading,
       actionError,

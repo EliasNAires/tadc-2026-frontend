@@ -1,10 +1,11 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { castVote, getActivity, getVotingDetail, getVotingResults } from '@/lib/api'
 import type { ActivityDetail, VotingDetail, VotingResults } from '@/lib/types'
 import { VotingPage } from '@/pages/VotingPage'
+import { renderWithProviders } from '@/test/renderWithProviders'
 
 vi.mock('@/lib/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/api')>()
@@ -79,7 +80,7 @@ const mockVotingOpen: VotingDetail = {
 }
 
 function renderVotingPage(votingId = 'vote-123') {
-  return render(
+  return renderWithProviders(
     <MemoryRouter initialEntries={[`/votings/${votingId}`]}>
       <Routes>
         <Route path="/votings/:externalId" element={<VotingPage />} />

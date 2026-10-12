@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
 import { AdminForbidden } from '@/components/admin/AdminForbidden'
 import { AdminSubnav } from '@/components/admin/AdminSubnav'
+import { RefreshingIndicator } from '@/components/RefreshingIndicator'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { getAdminStatistics, getApiErrorCode, getApiErrorMessage } from '@/lib/api'
-import type { ActivityStatus, AdminStatistics } from '@/lib/types'
+import { useAdminStatistics } from '@/hooks/queries/admin'
+import { getApiErrorCode, getApiErrorMessage } from '@/lib/api'
+import type { ActivityStatus } from '@/lib/types'
 
 const STATUS_ORDER: ActivityStatus[] = [
   'PROPUESTA',
@@ -25,38 +26,15 @@ function formatCount(value: number): string {
 }
 
 export function AdminStatsTab() {
-  const [stats, setStats] = useState<AdminStatistics | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [apiForbidden, setApiForbidden] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    async function load() {
-      setLoading(true)
-      setError(null)
-      setApiForbidden(false)
-      try {
-        const data = await getAdminStatistics()
-        if (!cancelled) setStats(data)
-      } catch (err) {
-        if (cancelled) return
-        if (getApiErrorCode(err) === 'ADMIN_REQUIRED') {
-          setApiForbidden(true)
-          setStats(null)
-        } else {
-          setError(getApiErrorMessage(err, 'No se pudieron cargar las métricas'))
-          setStats(null)
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    load()
-    return () => {
-      cancelled = true
-    }
-  }, [])
+  const statsQuery = useAdminStatistics()
+  const stats = statsQuery.data ?? null
+  const loading = statsQuery.isPending
+  const refreshing = statsQuery.isFetching && !statsQuery.isPending
+  const apiForbidden = getApiErrorCode(statsQuery.error) === 'ADMIN_REQUIRED'
+  const error =
+    statsQuery.error && !stats
+      ? getApiErrorMessage(statsQuery.error, 'No se pudieron cargar las métricas')
+      : null
 
   if (apiForbidden) {
     return <AdminForbidden />
@@ -79,6 +57,7 @@ export function AdminStatsTab() {
       </div>
 
       {loading ? <p className="text-sm text-muted-foreground">Cargando métricas…</p> : null}
+      {refreshing ? <RefreshingIndicator active /> : null}
 
       {error ? (
         <p className="text-sm text-destructive" role="alert">

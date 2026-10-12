@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { Header } from '@/components/layout/Header'
 import type { Role } from '@/lib/types'
+import { renderWithProviders } from '@/test/renderWithProviders'
 
 // El header sólo consume `unreadCount` del contexto de notificaciones (F-014);
 // se reemplaza por un stub para que estos tests no dependan de la API.
@@ -20,7 +21,7 @@ function signIn(role: Role) {
 }
 
 function renderHeader() {
-  return render(
+  return renderWithProviders(
     <MemoryRouter>
       <AuthProvider>
         <Header />

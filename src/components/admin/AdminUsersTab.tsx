@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useAuth } from '@/auth/AuthProvider'
 import { AdminForbidden } from '@/components/admin/AdminForbidden'
 import { AdminSubnav } from '@/components/admin/AdminSubnav'
+import { RefreshingIndicator } from '@/components/RefreshingIndicator'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { assignUserRole, getApiErrorCode, getApiErrorMessage, listAdminUsers } from '@/lib/api'
+import { useAdminUsers, useAssignUserRole } from '@/hooks/queries/admin'
+import { getApiErrorCode, getApiErrorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import type { Role, UserResponse } from '@/lib/types'
 
@@ -17,63 +19,41 @@ function permissionLabel(role: Role): string {
 
 export function AdminUsersTab() {
   const { user } = useAuth()
-  const [items, setItems] = useState<UserResponse[]>([])
-  const [total, setTotal] = useState(0)
   const [page, setPage] = useState(0)
-  const [size, setSize] = useState(20)
   const [q, setQ] = useState('')
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all')
-  const [loading, setLoading] = useState(true)
-  const [apiForbidden, setApiForbidden] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [actionForbidden, setActionForbidden] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
-  const [busyId, setBusyId] = useState<string | null>(null)
-  const totalPages = total === 0 ? 0 : Math.ceil(total / size)
 
-  useEffect(() => {
-    let cancelled = false
-    async function load() {
-      setLoading(true)
-      setError(null)
-      setApiForbidden(false)
-      try {
-        const data = await listAdminUsers({
-          q,
-          role: roleFilter === 'all' ? undefined : roleFilter,
-          page,
-          size: 20,
-        })
-        if (cancelled) return
-        setItems(data.items)
-        setSize(data.size)
-        setTotal(data.total ?? data.totalElements)
-      } catch (err) {
-        if (cancelled) return
-        if (getApiErrorCode(err) === 'ADMIN_REQUIRED') {
-          setApiForbidden(true)
-          setItems([])
-        } else {
-          setError(getApiErrorMessage(err, 'No se pudo cargar el listado'))
-          setItems([])
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    load()
-    return () => {
-      cancelled = true
-    }
-  }, [q, roleFilter, page])
+  const usersQuery = useAdminUsers({
+    q,
+    role: roleFilter === 'all' ? undefined : roleFilter,
+    page,
+    size: 20,
+  })
+  const assignRoleMutation = useAssignUserRole()
+
+  const items = usersQuery.data?.items ?? []
+  const size = usersQuery.data?.size ?? 20
+  const total = usersQuery.data ? (usersQuery.data.total ?? usersQuery.data.totalElements) : 0
+  const totalPages = total === 0 ? 0 : Math.ceil(total / size)
+  const loading = usersQuery.isPending
+  const refreshing = usersQuery.isFetching && !usersQuery.isPending
+  const apiForbidden = actionForbidden || getApiErrorCode(usersQuery.error) === 'ADMIN_REQUIRED'
+  const error =
+    actionError ??
+    (usersQuery.error && !usersQuery.data
+      ? getApiErrorMessage(usersQuery.error, 'No se pudo cargar el listado')
+      : null)
+  const busyId = assignRoleMutation.isPending ? assignRoleMutation.variables?.id : null
 
   async function handleRoleChange(target: UserResponse) {
     const nextRole: Role = target.role === 'ADMIN' ? 'USER' : 'ADMIN'
-    setBusyId(target.id)
     setSuccess(null)
-    setError(null)
+    setActionError(null)
     try {
-      const updated = await assignUserRole(target.id, nextRole)
-      setItems((current) => current.map((item) => (item.id === updated.id ? updated : item)))
+      await assignRoleMutation.mutateAsync({ id: target.id, role: nextRole })
       setSuccess(
         nextRole === 'ADMIN'
           ? 'Listo, esa persona ya es administradora.'
@@ -81,12 +61,10 @@ export function AdminUsersTab() {
       )
     } catch (err) {
       if (getApiErrorCode(err) === 'ADMIN_REQUIRED') {
-        setApiForbidden(true)
+        setActionForbidden(true)
       } else {
-        setError(getApiErrorMessage(err, 'No se pudo actualizar el permiso'))
+        setActionError(getApiErrorMessage(err, 'No se pudo actualizar el permiso'))
       }
-    } finally {
-      setBusyId(null)
     }
   }
 
@@ -175,7 +153,13 @@ export function AdminUsersTab() {
         <CardHeader>
           <CardTitle>Listado</CardTitle>
           <CardDescription>
-            {loading ? 'Cargando…' : `${total.toLocaleString('es-AR')} personas registradas`}
+            {loading ? (
+              'Cargando…'
+            ) : refreshing ? (
+              <RefreshingIndicator active />
+            ) : (
+              `${total.toLocaleString('es-AR')} personas registradas`
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent>

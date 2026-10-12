@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { searchActivities } from '@/lib/api'
 import type { ActivitySummary, PageResponse } from '@/lib/types'
 import { ExplorePage } from '@/pages/ExplorePage'
+import { renderWithProviders } from '@/test/renderWithProviders'
 
 vi.mock('@/lib/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/api')>()
@@ -41,7 +42,7 @@ function lastSearch() {
 }
 
 function renderPage() {
-  return render(
+  return renderWithProviders(
     <MemoryRouter>
       <ExplorePage />
     </MemoryRouter>,

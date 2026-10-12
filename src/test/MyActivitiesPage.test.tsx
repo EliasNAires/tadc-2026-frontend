@@ -1,10 +1,11 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getMyActivities } from '@/lib/api'
 import type { MyActivityItem } from '@/lib/types'
 import { MyActivitiesPage } from '@/pages/MyActivitiesPage'
+import { renderWithProviders as render } from '@/test/renderWithProviders'
 
 vi.mock('@/lib/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/api')>()

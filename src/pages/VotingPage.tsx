@@ -1,15 +1,12 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import {
-  castVote,
-  getActivity,
-  getApiErrorMessage,
-  getVotingDetail,
-  getVotingResults,
-} from '@/lib/api'
+import { useActivity } from '@/hooks/queries/activities'
+import { useCastVote, useVotingDetail, useVotingResults } from '@/hooks/queries/votings'
+import { getApiErrorMessage } from '@/lib/api'
 import { formatDateTime, formatRelativeTime } from '@/lib/datetime'
-import type { ActivityDetail, VotingDetail, VotingOptionDetail, VotingResults } from '@/lib/types'
+import type { VotingOptionDetail } from '@/lib/types'
 import { QuorumIndicator } from '@/components/QuorumIndicator'
+import { RefreshingIndicator } from '@/components/RefreshingIndicator'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
@@ -27,77 +24,62 @@ import {
 
 export function VotingPage() {
   const { externalId } = useParams<{ externalId: string }>()
-  const [voting, setVoting] = useState<VotingDetail | null>(null)
-  const [activity, setActivity] = useState<ActivityDetail | null>(null)
-  const [results, setResults] = useState<VotingResults | null>(null)
-  const [loading, setLoading] = useState(true)
+  const votingQuery = useVotingDetail(externalId)
+  const voting = votingQuery.data ?? null
+  const activityQuery = useActivity(voting?.activityExternalId)
+  const activity = activityQuery.data ?? null
+  const resultsQuery = useVotingResults(externalId, voting?.status === 'RESOLVED')
+  const results = resultsQuery.data ?? null
+  const castVoteMutation = useCastVote(externalId)
+
+  // Vacío hasta que el usuario elige: mientras tanto vale su voto actual o la primera opción.
+  const [pickedOption, setPickedOption] = useState<string>('')
   const [error, setError] = useState<string | null>(null)
-  const [selectedOption, setSelectedOption] = useState<string>('')
-  const [submitting, setSubmitting] = useState(false)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
 
-  useEffect(() => {
-    let cancelled = false
-    async function load() {
-      if (!externalId) return
-      try {
-        setLoading(true)
-        setError(null)
-        const detail = await getVotingDetail(externalId)
-        if (cancelled) return
-        setVoting(detail)
-        if (detail.currentUserOptionExternalId) {
-          setSelectedOption(detail.currentUserOptionExternalId)
-        } else if (detail.options.length > 0) {
-          setSelectedOption(detail.options[0].externalId)
-        }
-
-        const act = await getActivity(detail.activityExternalId)
-        if (cancelled) return
-        setActivity(act)
-
-        if (detail.status === 'RESOLVED') {
-          const res = await getVotingResults(externalId)
-          if (cancelled) return
-          setResults(res)
-        }
-      } catch (err) {
-        if (cancelled) return
-        setError(getApiErrorMessage(err, 'Error al cargar el detalle de la votación'))
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-
-    load()
-    return () => {
-      cancelled = true
-    }
-  }, [externalId])
+  const selectedOption =
+    pickedOption || voting?.currentUserOptionExternalId || voting?.options[0]?.externalId || ''
+  const submitting = castVoteMutation.isPending
+  const loading = votingQuery.isPending || (Boolean(voting) && activityQuery.isPending)
+  const loadError = (!voting && votingQuery.error) || (!activity && activityQuery.error)
+  const refreshing =
+    (votingQuery.isFetching && !votingQuery.isPending) ||
+    (resultsQuery.isFetching && !resultsQuery.isPending)
 
   async function handleVoteSubmit(e: FormEvent) {
     e.preventDefault()
     if (!externalId || !selectedOption || submitting) return
 
+    setSuccessMsg(null)
+    setError(null)
     try {
-      setSubmitting(true)
-      setSuccessMsg(null)
-      setError(null)
-      const res = await castVote(externalId, selectedOption)
+      const res = await castVoteMutation.mutateAsync(selectedOption)
       const isChange = Boolean(res.updatedAt)
       setSuccessMsg(
         isChange
           ? '¡Tu voto fue actualizado exitosamente!'
           : '¡Tu voto fue registrado exitosamente!',
       )
-      // Reload updated vote counts
-      const updatedVoting = await getVotingDetail(externalId)
-      setVoting(updatedVoting)
     } catch (err) {
       setError(getApiErrorMessage(err, 'No se pudo registrar el voto'))
-    } finally {
-      setSubmitting(false)
     }
+  }
+
+  if (loadError) {
+    return (
+      <div className="mx-auto max-w-xl py-12 px-4 space-y-4">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-center space-y-3">
+          <AlertTriangle className="mx-auto h-8 w-8 text-rose-500" />
+          <h2 className="text-base font-bold text-rose-950">No se pudo abrir la votación</h2>
+          <p className="text-sm text-rose-700 font-medium">
+            {getApiErrorMessage(loadError, 'Error al cargar el detalle de la votación')}
+          </p>
+          <Link to="/me/activities" className={cn(buttonVariants({ variant: 'outline' }), 'mt-2')}>
+            Volver a Mis Actividades
+          </Link>
+        </div>
+      </div>
+    )
   }
 
   if (loading) {
@@ -105,21 +87,6 @@ export function VotingPage() {
       <div className="flex flex-col items-center justify-center py-20">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
         <p className="mt-3 text-sm text-slate-500 font-medium">Cargando votación...</p>
-      </div>
-    )
-  }
-
-  if (error && !voting) {
-    return (
-      <div className="mx-auto max-w-xl py-12 px-4 space-y-4">
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-center space-y-3">
-          <AlertTriangle className="mx-auto h-8 w-8 text-rose-500" />
-          <h2 className="text-base font-bold text-rose-950">No se pudo abrir la votación</h2>
-          <p className="text-sm text-rose-700 font-medium">{error}</p>
-          <Link to="/me/activities" className={cn(buttonVariants({ variant: 'outline' }), 'mt-2')}>
-            Volver a Mis Actividades
-          </Link>
-        </div>
       </div>
     )
   }
@@ -291,7 +258,7 @@ export function VotingPage() {
                           name="voting-option"
                           value={opt.externalId}
                           checked={isSelected}
-                          onChange={() => setSelectedOption(opt.externalId)}
+                          onChange={() => setPickedOption(opt.externalId)}
                           className="mt-1 h-4 w-4 text-primary accent-primary"
                         />
                         <div className="space-y-1">
@@ -397,9 +364,12 @@ export function VotingPage() {
       {/* Partial / Final Breakdown Section */}
       <Card className="rounded-2xl border-border shadow-xs">
         <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-bold text-slate-800">
-            {isVotingOpen ? 'Resultados Parciales' : 'Desglose de Votos Finales'}
-          </CardTitle>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="text-sm font-bold text-slate-800">
+              {isVotingOpen ? 'Resultados Parciales' : 'Desglose de Votos Finales'}
+            </CardTitle>
+            <RefreshingIndicator active={refreshing} />
+          </div>
           <CardDescription className="text-xs text-slate-500">
             Total acumulado: {totalVotesCast} votos de participantes
           </CardDescription>

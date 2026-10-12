@@ -8,7 +8,8 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { ACTIVITY_TYPE_LABEL, ACTIVITY_TYPES } from '@/lib/activityTypes'
-import { createActivity, getApiErrorMessage, updateActivity } from '@/lib/api'
+import { useSaveActivity } from '@/hooks/queries/activities'
+import { getApiErrorMessage } from '@/lib/api'
 import {
   formatTimeOnly,
   isFutureLocalDateTime,
@@ -116,6 +117,7 @@ type CreateActivityPageProps = {
 export function CreateActivityPage({ initial }: CreateActivityPageProps = {}) {
   const navigate = useNavigate()
   const isEdit = Boolean(initial)
+  const saveMutation = useSaveActivity(initial?.externalId)
   const {
     control,
     register,
@@ -155,9 +157,7 @@ export function CreateActivityPage({ initial }: CreateActivityPageProps = {}) {
         allowedFrom: values.allowedFrom,
         allowedTo: values.allowedTo,
       }
-      const saved = initial
-        ? await updateActivity(initial.externalId, body)
-        : await createActivity(body)
+      const saved = await saveMutation.mutateAsync(body)
       navigate(`/activities/${saved.externalId}`, { replace: true })
     } catch (err) {
       setError('root.server', {

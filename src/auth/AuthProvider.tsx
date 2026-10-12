@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   clearStoredToken,
   clearStoredUser,
@@ -54,25 +55,32 @@ function restoreUser(token: string | null): AuthUser | null {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() => getStoredToken())
   const [user, setUser] = useState<AuthUser | null>(() => restoreUser(getStoredToken()))
+  const queryClient = useQueryClient()
 
-  const login = useCallback((nextToken: string, nextUser?: AuthUser | null) => {
-    setStoredToken(nextToken)
-    setToken(nextToken)
-    const resolved = nextUser ?? decodeUser(nextToken)
-    if (resolved) {
-      setStoredUser(resolved)
-    } else {
-      clearStoredUser()
-    }
-    setUser(resolved)
-  }, [])
+  // La caché es por usuario: sin limpiarla, el siguiente vería datos del anterior.
+  const login = useCallback(
+    (nextToken: string, nextUser?: AuthUser | null) => {
+      queryClient.clear()
+      setStoredToken(nextToken)
+      setToken(nextToken)
+      const resolved = nextUser ?? decodeUser(nextToken)
+      if (resolved) {
+        setStoredUser(resolved)
+      } else {
+        clearStoredUser()
+      }
+      setUser(resolved)
+    },
+    [queryClient],
+  )
 
   const logout = useCallback(() => {
+    queryClient.clear()
     clearStoredToken()
     clearStoredUser()
     setToken(null)
     setUser(null)
-  }, [])
+  }, [queryClient])
 
   const value = useMemo(
     () => ({

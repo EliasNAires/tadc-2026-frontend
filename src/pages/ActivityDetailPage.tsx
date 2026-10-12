@@ -19,6 +19,7 @@ export function ActivityDetailPage() {
     weatherError,
     openVoting,
     loading,
+    refreshing,
     error,
     actionError,
     busy,
@@ -27,7 +28,7 @@ export function ActivityDetailPage() {
     handleLeave,
     handleCancel,
     handleAddManualOption,
-  } = useActivityDetail(externalId, user?.id)
+  } = useActivityDetail(externalId)
 
   const isOrganizer = Boolean(
     user?.id &&
@@ -71,7 +72,7 @@ export function ActivityDetailPage() {
   return (
     <div className="space-y-6 pb-12">
       {/* Hero Header with Metadata & Action Buttons */}
-      <ActivityHero activity={activity}>
+      <ActivityHero activity={activity} refreshing={refreshing}>
         <ActivityActions
           externalId={externalId}
           status={activity.status}

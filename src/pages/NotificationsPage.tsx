@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CheckCheck, RefreshCw } from 'lucide-react'
 import { NotificationItemCard } from '@/components/NotificationItemCard'
+import { RefreshingIndicator } from '@/components/RefreshingIndicator'
 import { Button } from '@/components/ui/button'
 import { useNotification } from '@/context/NotificationContext'
 import { cn } from '@/lib/utils'
@@ -10,6 +11,7 @@ export function NotificationsPage() {
     items,
     activeTab,
     loading,
+    refreshing,
     loadError,
     actionLoading,
     actionError,
@@ -125,6 +127,7 @@ export function NotificationsPage() {
           >
             Vistas
           </button>
+          <RefreshingIndicator active={refreshing} className="ml-1" />
         </div>
 
         {items.length > 0 && activeTab === 'unread' && (

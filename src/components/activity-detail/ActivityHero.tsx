@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { RefreshingIndicator } from '@/components/RefreshingIndicator'
 import { StatusBadge } from '@/components/StatusBadge'
 import { formatActivityType } from '@/lib/activityTypes'
 import { formatDateTime } from '@/lib/datetime'
@@ -20,10 +21,11 @@ function getActivityTypeIcon(type: string) {
 
 interface ActivityHeroProps {
   activity: ActivityDetail
+  refreshing?: boolean
   children?: ReactNode
 }
 
-export function ActivityHero({ activity, children }: ActivityHeroProps) {
+export function ActivityHero({ activity, refreshing = false, children }: ActivityHeroProps) {
   return (
     <section className="rounded-2xl border border-border bg-card p-6 shadow-xs md:p-8">
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
@@ -35,6 +37,7 @@ export function ActivityHero({ activity, children }: ActivityHeroProps) {
               {getActivityTypeIcon(activity.activityType)}
               <span>{formatActivityType(activity.activityType)}</span>
             </div>
+            <RefreshingIndicator active={refreshing} />
           </div>
 
           {/* Title & Description */}

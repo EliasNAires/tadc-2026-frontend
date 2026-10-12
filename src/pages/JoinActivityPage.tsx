@@ -1,62 +1,43 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthProvider'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { getApiErrorMessage, getJoinPreview, joinActivity } from '@/lib/api'
+import { useJoinActivity, useJoinPreview } from '@/hooks/queries/activities'
+import { getApiErrorMessage } from '@/lib/api'
 import { formatDateTime } from '@/lib/datetime'
-import type { JoinPreview } from '@/lib/types'
 
 export function JoinActivityPage() {
   const { externalId = '' } = useParams<{ externalId: string }>()
   const { isAuthenticated } = useAuth()
   const navigate = useNavigate()
 
-  const [preview, setPreview] = useState<JoinPreview | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [joining, setJoining] = useState(false)
+  const previewQuery = useJoinPreview(externalId)
+  const joinMutation = useJoinActivity(externalId)
+  const [joinError, setJoinError] = useState<string | null>(null)
+
+  const preview = previewQuery.data ?? null
+  const joining = joinMutation.isPending
+  const error =
+    joinError ??
+    (previewQuery.error
+      ? getApiErrorMessage(previewQuery.error, 'No se pudo cargar la invitación')
+      : null)
 
   const redirectPath = `/activities/${externalId}/join`
 
-  useEffect(() => {
-    let cancelled = false
-    async function load() {
-      setLoading(true)
-      setError(null)
-      try {
-        const data = await getJoinPreview(externalId)
-        if (!cancelled) setPreview(data)
-      } catch (err) {
-        if (!cancelled) {
-          setError(getApiErrorMessage(err, 'No se pudo cargar la invitación'))
-          setPreview(null)
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    load()
-    return () => {
-      cancelled = true
-    }
-  }, [externalId])
-
   async function handleJoin() {
-    setJoining(true)
-    setError(null)
+    setJoinError(null)
     try {
-      await joinActivity(externalId)
+      await joinMutation.mutateAsync()
       navigate(`/activities/${externalId}`, { replace: true })
     } catch (err) {
-      setError(getApiErrorMessage(err, 'No se pudo sumar a la actividad'))
-    } finally {
-      setJoining(false)
+      setJoinError(getApiErrorMessage(err, 'No se pudo sumar a la actividad'))
     }
   }
 
-  if (loading) {
+  if (previewQuery.isPending) {
     return <p className="text-sm text-muted-foreground">Cargando invitación…</p>
   }
 

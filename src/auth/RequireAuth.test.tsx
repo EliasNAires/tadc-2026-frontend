@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { RequireAuth } from '@/auth/RequireAuth'
+import { renderWithProviders } from '@/test/renderWithProviders'
 
 /** Muestra el querystring para poder verificar el `?redirect`. */
 function LoginStub() {
@@ -11,7 +12,7 @@ function LoginStub() {
 }
 
 function renderProtectedRoute() {
-  return render(
+  return renderWithProviders(
     <MemoryRouter initialEntries={['/activities/new']}>
       <AuthProvider>
         <Routes>
