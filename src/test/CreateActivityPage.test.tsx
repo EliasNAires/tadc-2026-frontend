@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createActivity } from '@/lib/api'
+import { createActivity, updateActivity } from '@/lib/api'
 import type { ActivityDetail } from '@/lib/types'
 import { CreateActivityPage } from '@/pages/CreateActivityPage'
 
@@ -11,6 +11,7 @@ vi.mock('@/lib/api', async (importOriginal) => {
   return {
     ...actual,
     createActivity: vi.fn(),
+    updateActivity: vi.fn(),
   }
 })
 
@@ -39,6 +40,7 @@ vi.mock('@/components/LocationMapPicker', () => ({
 }))
 
 const createActivityMock = vi.mocked(createActivity)
+const updateActivityMock = vi.mocked(updateActivity)
 
 const mockCreatedActivity: ActivityDetail = {
   externalId: 'new-act-123',
@@ -111,7 +113,9 @@ describe('CreateActivityPage', () => {
     const submitBtn = screen.getByRole('button', { name: 'Publicar actividad' })
     await user.click(submitBtn)
 
-    expect(screen.getByText('Elegí un punto en el mapa antes de publicar.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Elegí un punto en el mapa antes de publicar.'),
+    ).toBeInTheDocument()
     expect(createActivityMock).not.toHaveBeenCalled()
   })
 
@@ -134,7 +138,10 @@ describe('CreateActivityPage', () => {
     const form = submitBtn.closest('form')!
     fireEvent.submit(form)
 
-    expect(screen.getByText('El quórum requerido debe estar entre 2 y 12.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('El quórum requerido debe estar entre 2 y 12.'),
+    ).toBeInTheDocument()
+    expect(quorumInput).toHaveAttribute('aria-invalid', 'true')
     expect(createActivityMock).not.toHaveBeenCalled()
   })
 
@@ -156,7 +163,7 @@ describe('CreateActivityPage', () => {
     fireEvent.submit(form)
 
     expect(
-      screen.getByText('La fecha y horario tienen que ser posteriores a ahora.'),
+      await screen.findByText('La fecha y horario tienen que ser posteriores a ahora.'),
     ).toBeInTheDocument()
     expect(createActivityMock).not.toHaveBeenCalled()
   })
@@ -210,5 +217,108 @@ describe('CreateActivityPage', () => {
     await user.click(submitBtn)
 
     expect(await screen.findByText('Conflicto de horario con otra actividad')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Publicar actividad' })).toBeEnabled()
+  })
+
+  it('valida que el máximo de participantes no sea menor que el mínimo', async () => {
+    const user = userEvent.setup()
+    renderCreateActivityPage()
+
+    await user.click(screen.getByRole('button', { name: 'Elegir Obelisco' }))
+    await user.type(screen.getByLabelText(/título/i), 'Torneo de Pádel')
+    const minInput = screen.getByLabelText(/mín\. participantes/i)
+    await user.clear(minInput)
+    await user.type(minInput, '10')
+    const maxInput = screen.getByLabelText(/máx\. participantes/i)
+    await user.clear(maxInput)
+    await user.type(maxInput, '5')
+
+    await user.click(screen.getByRole('button', { name: 'Publicar actividad' }))
+
+    expect(
+      await screen.findByText('Tiene que ser mayor o igual al mínimo de participantes.'),
+    ).toBeInTheDocument()
+    expect(maxInput).toHaveAttribute('aria-invalid', 'true')
+    expect(createActivityMock).not.toHaveBeenCalled()
+  })
+
+  it('exige título y lo marca en el campo', async () => {
+    const user = userEvent.setup()
+    renderCreateActivityPage()
+
+    await user.click(screen.getByRole('button', { name: 'Elegir Obelisco' }))
+    await user.click(screen.getByRole('button', { name: 'Publicar actividad' }))
+
+    const message = await screen.findByText('Ingresá un título.')
+    expect(message).toHaveAttribute('id', 'title-error')
+    expect(screen.getByLabelText(/título/i)).toHaveAccessibleDescription('Ingresá un título.')
+    expect(createActivityMock).not.toHaveBeenCalled()
+  })
+
+  it('envía números como number y la fecha en ISO', async () => {
+    const user = userEvent.setup()
+    renderCreateActivityPage()
+
+    await user.click(screen.getByRole('button', { name: 'Elegir Obelisco' }))
+    await user.type(screen.getByLabelText(/título/i), 'Torneo de Pádel')
+    await user.click(screen.getByRole('button', { name: 'Publicar actividad' }))
+
+    expect(createActivityMock).toHaveBeenCalledTimes(1)
+    const body = createActivityMock.mock.calls[0][0]
+    expect(body).toEqual(
+      expect.objectContaining({
+        activityType: 'AIRE_LIBRE',
+        maxRainProbability: 40,
+        maxWindSpeed: 30,
+        minTemperature: 10,
+        maxTemperature: 32,
+        warningAnticipation: 'PT24H',
+        joinClosesHoursBefore: 12,
+        leaveClosesHoursBefore: 6,
+        votingClosesHoursBefore: 6,
+        maxDaysAfter: 7,
+        allowedFrom: '08:00',
+        allowedTo: '20:00',
+      }),
+    )
+    expect(body.scheduledAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/)
+    expect(body).not.toHaveProperty('location')
+  })
+
+  it('en modo edición precarga los valores y guarda con updateActivity', async () => {
+    const user = userEvent.setup()
+    updateActivityMock.mockResolvedValue({ ...mockCreatedActivity, title: 'Pádel nocturno' })
+    render(
+      <MemoryRouter initialEntries={['/activities/new-act-123/edit']}>
+        <Routes>
+          <Route
+            path="/activities/:externalId/edit"
+            element={<CreateActivityPage initial={mockCreatedActivity} />}
+          />
+          <Route path="/activities/:externalId" element={<div data-testid="detail-page" />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('heading', { name: 'Editar actividad' })).toBeInTheDocument()
+    const titleInput = screen.getByLabelText(/título/i)
+    expect(titleInput).toHaveValue('Torneo de Pádel')
+    expect(screen.getByLabelText(/máx\. participantes/i)).toHaveValue(12)
+
+    await user.clear(titleInput)
+    await user.type(titleInput, 'Pádel nocturno')
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+
+    expect(updateActivityMock).toHaveBeenCalledWith(
+      'new-act-123',
+      expect.objectContaining({
+        title: 'Pádel nocturno',
+        locationName: 'Obelisco, Buenos Aires',
+        maxParticipants: 12,
+        requiredQuorum: 2,
+      }),
+    )
+    expect(createActivityMock).not.toHaveBeenCalled()
+    expect(await screen.findByTestId('detail-page')).toBeInTheDocument()
   })
 })

@@ -60,7 +60,7 @@ export function AdminUsersTab() {
         if (!cancelled) setLoading(false)
       }
     }
-    void load()
+    load()
     return () => {
       cancelled = true
     }

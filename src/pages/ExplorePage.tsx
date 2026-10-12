@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ActivityCard } from '@/components/ActivityCard'
 import { Button } from '@/components/ui/button'
+import { ACTIVITY_TYPE_LABEL, ACTIVITY_TYPES } from '@/lib/activityTypes'
 import { getApiErrorMessage, searchActivities } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import type { ActivitySummary } from '@/lib/types'
@@ -100,9 +101,10 @@ export function ExplorePage() {
             <span className="font-semibold text-slate-500">Tipo:</span>
             {[
               ['', 'Todos'],
-              ['AIRE_LIBRE', 'Aire libre'],
-              ['TECHADA', 'Techada'],
-              ['MIXTA', 'Mixta'],
+              ...ACTIVITY_TYPES.map((activityType) => [
+                activityType,
+                ACTIVITY_TYPE_LABEL[activityType],
+              ]),
             ].map(([val, label]) => (
               <button
                 key={val}

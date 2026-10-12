@@ -52,7 +52,7 @@ export function AdminStatsTab() {
         if (!cancelled) setLoading(false)
       }
     }
-    void load()
+    load()
     return () => {
       cancelled = true
     }

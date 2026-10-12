@@ -126,22 +126,22 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     }
 
     // Carga inicial al montar o cambiar dependencias
-    void poll(false)
+    poll(false)
 
     // Polling cada 30 segundos
     const intervalId = setInterval(() => {
       if (document.visibilityState === 'visible') {
-        void poll(true)
+        poll(true)
       }
     }, 30000)
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        void poll(true)
+        poll(true)
       }
     }
     const handleFocus = () => {
-      void poll(true)
+      poll(true)
     }
 
     document.addEventListener('visibilitychange', handleVisibilityChange)

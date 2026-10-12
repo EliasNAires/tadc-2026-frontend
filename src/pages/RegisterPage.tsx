@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthProvider'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,15 @@ import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/ui/password-input'
 import { getApiErrorMessage, signupRequest } from '@/lib/api'
 import { deriveUsernameFromEmail, isValidEmail, normalizeEmail } from '@/lib/email'
+import { fieldErrorProps } from '@/lib/form'
+
+const INVALID_EMAIL_MESSAGE = 'Ingresá un email válido, por ejemplo vos@ejemplo.com'
+
+type RegisterFormValues = {
+  email: string
+  password: string
+  phone: string
+}
 
 export function RegisterPage() {
   const { login } = useAuth()
@@ -15,25 +24,25 @@ export function RegisterPage() {
   const [searchParams] = useSearchParams()
   const redirect = searchParams.get('redirect') || '/'
 
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [phone, setPhone] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [submitting, setSubmitting] = useState(false)
+  const {
+    control,
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<RegisterFormValues>({
+    defaultValues: { email: '', password: '', phone: '' },
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
+  })
 
   // El backend deriva el username de lo anterior a la `@` (ADR-039); lo anticipamos acá.
+  const email = useWatch({ control, name: 'email' })
   const derivedUsername = deriveUsernameFromEmail(email)
   const emailTouched = email.trim().length > 0
   const emailInvalid = emailTouched && !isValidEmail(email)
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    setError(null)
-    if (!isValidEmail(email)) {
-      setError('Ingresá un email válido, por ejemplo vos@ejemplo.com')
-      return
-    }
-    setSubmitting(true)
+  async function onSubmit({ email, password, phone }: RegisterFormValues) {
     try {
       // El rol lo fija el backend (siempre USER en el alta, ADR-038).
       const trimmedPhone = phone.trim()
@@ -45,11 +54,11 @@ export function RegisterPage() {
       login(data.token, data.user)
       navigate(redirect, { replace: true })
     } catch (err) {
-      setError(getApiErrorMessage(err, 'No se pudo registrar'))
-    } finally {
-      setSubmitting(false)
+      setError('root.server', { message: getApiErrorMessage(err, 'No se pudo registrar') })
     }
   }
+
+  const serverError = errors.root?.server?.message
 
   const loginHref =
     redirect && redirect !== '/' ? `/login?redirect=${encodeURIComponent(redirect)}` : '/login'
@@ -71,14 +80,15 @@ export function RegisterPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+            <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)} noValidate>
               <FormField
                 label="Email"
                 htmlFor="email"
                 invalid={emailInvalid}
+                error={errors.email?.message}
                 hint={
                   emailInvalid
-                    ? 'Ingresá un email válido, por ejemplo vos@ejemplo.com'
+                    ? INVALID_EMAIL_MESSAGE
                     : derivedUsername
                       ? `Tu nombre visible va a ser “${derivedUsername}”.`
                       : 'Tu nombre visible se arma con lo que va antes de la @.'
@@ -86,25 +96,30 @@ export function RegisterPage() {
               >
                 <Input
                   id="email"
-                  name="email"
                   type="email"
                   autoComplete="email"
                   placeholder="vos@ejemplo.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
                   aria-invalid={emailInvalid || undefined}
                   aria-describedby="email-hint"
+                  {...register('email', {
+                    validate: (value) => isValidEmail(value) || INVALID_EMAIL_MESSAGE,
+                  })}
+                  {...fieldErrorProps('email', errors.email?.message)}
                   required
                 />
               </FormField>
-              <FormField label="Contraseña" htmlFor="password">
+              <FormField label="Contraseña" htmlFor="password" error={errors.password?.message}>
                 <PasswordInput
                   id="password"
-                  name="password"
                   autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  minLength={3}
+                  {...register('password', {
+                    required: 'Ingresá una contraseña.',
+                    minLength: {
+                      value: 3,
+                      message: 'La contraseña tiene que tener al menos 3 caracteres.',
+                    },
+                  })}
+                  {...fieldErrorProps('password', errors.password?.message)}
                   required
                 />
               </FormField>
@@ -115,26 +130,29 @@ export function RegisterPage() {
                   </>
                 }
                 htmlFor="phone"
+                error={errors.phone?.message}
               >
                 <Input
                   id="phone"
-                  name="phone"
                   type="tel"
                   autoComplete="tel"
                   placeholder="+5491112345678"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  pattern="^\+[1-9]\d{6,14}$"
-                  title="Formato internacional, ej. +5491112345678"
+                  {...register('phone', {
+                    validate: (value) =>
+                      value.trim() === '' ||
+                      /^\+[1-9]\d{6,14}$/.test(value.trim()) ||
+                      'Usá el formato internacional, ej. +5491112345678',
+                  })}
+                  {...fieldErrorProps('phone', errors.phone?.message)}
                 />
               </FormField>
-              {error ? (
+              {serverError ? (
                 <p className="text-sm text-destructive" role="alert">
-                  {error}
+                  {serverError}
                 </p>
               ) : null}
-              <Button type="submit" disabled={submitting}>
-                {submitting ? 'Registrando…' : 'Registrarme'}
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? 'Registrando…' : 'Registrarme'}
               </Button>
               <p className="text-sm text-muted-foreground">
                 ¿Ya tenés cuenta?{' '}

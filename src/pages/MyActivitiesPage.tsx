@@ -34,7 +34,7 @@ export function MyActivitiesPage() {
         if (!cancelled) setLoading(false)
       }
     }
-    void load()
+    load()
     return () => {
       cancelled = true
     }

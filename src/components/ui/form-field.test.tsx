@@ -40,6 +40,20 @@ describe('FormField', () => {
     expect(screen.getByText('Email inválido')).toHaveClass('text-destructive')
   })
 
+  it('muestra el error en lugar del hint, como alerta con id derivado', () => {
+    render(
+      <FormField label="Título" htmlFor="title" hint="Ayuda" error="Obligatorio">
+        <Input id="title" aria-describedby="title-error" />
+      </FormField>,
+    )
+
+    const error = screen.getByRole('alert')
+    expect(error).toHaveTextContent('Obligatorio')
+    expect(error).toHaveAttribute('id', 'title-error')
+    expect(screen.queryByText('Ayuda')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Título')).toHaveAccessibleDescription('Obligatorio')
+  })
+
   it('no renderiza hint si no se pasa', () => {
     const { container } = render(
       <FormField label="Título" htmlFor="title">

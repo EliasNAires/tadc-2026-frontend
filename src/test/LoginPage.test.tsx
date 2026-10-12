@@ -126,6 +126,18 @@ describe('LoginPage', () => {
     expect(await screen.findByTestId('my-activities')).toBeInTheDocument()
   })
 
+  it('marca email y contraseña como obligatorios sin llamar a la API', async () => {
+    const user = userEvent.setup()
+    renderLoginPage()
+
+    await user.click(screen.getByRole('button', { name: 'Ingresar' }))
+
+    expect(await screen.findByText('Ingresá tu email.')).toBeInTheDocument()
+    expect(screen.getByText('Ingresá tu contraseña.')).toBeInTheDocument()
+    expect(screen.getByLabelText(/email/i)).toHaveAttribute('aria-invalid', 'true')
+    expect(loginRequestMock).not.toHaveBeenCalled()
+  })
+
   it('muestra mensaje de error si las credenciales son inválidas', async () => {
     const user = userEvent.setup()
     loginRequestMock.mockRejectedValue(new Error('Credenciales incorrectas'))

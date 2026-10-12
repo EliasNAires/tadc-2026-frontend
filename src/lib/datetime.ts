@@ -20,6 +20,17 @@ export function formatTimeHm(iso: string): string {
   }
 }
 
+/** Date → valor de `<input type="datetime-local">` en hora local, ej. "2026-10-12T18:00". */
+export function toDatetimeLocalValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+/** datetime-local value → true si es posterior al momento actual. */
+export function isFutureLocalDateTime(value: string): boolean {
+  return new Date(value).getTime() > Date.now()
+}
+
 /** datetime-local value → Instant ISO-8601 UTC */
 export function localDateTimeToIso(value: string): string {
   const date = new Date(value)

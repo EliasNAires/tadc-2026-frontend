@@ -109,19 +109,34 @@ describe('RegisterPage', () => {
     expect(signupRequestMock).not.toHaveBeenCalled()
   })
 
-  it('exige al menos 3 caracteres en la contraseña', () => {
+  it('exige al menos 3 caracteres en la contraseña', async () => {
+    const user = userEvent.setup()
     renderRegisterPage()
 
-    expect(screen.getByLabelText(/^contraseña$/i)).toHaveAttribute('minlength', '3')
+    await user.type(screen.getByLabelText(/email/i), 'ana@example.com')
+    await user.type(screen.getByLabelText(/^contraseña$/i), 'ab')
+    submitForm()
+
+    expect(
+      await screen.findByText('La contraseña tiene que tener al menos 3 caracteres.'),
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText(/^contraseña$/i)).toHaveAttribute('aria-invalid', 'true')
+    expect(signupRequestMock).not.toHaveBeenCalled()
   })
 
-  it('restringe el teléfono al formato internacional', () => {
+  it('restringe el teléfono al formato internacional', async () => {
+    const user = userEvent.setup()
     renderRegisterPage()
 
-    const phone = screen.getByLabelText(/teléfono/i)
-    expect(phone).toHaveAttribute('pattern', '^\\+[1-9]\\d{6,14}$')
-    expect(new RegExp(phone.getAttribute('pattern')!).test('+5491112345678')).toBe(true)
-    expect(new RegExp(phone.getAttribute('pattern')!).test('1112345678')).toBe(false)
+    await user.type(screen.getByLabelText(/email/i), 'ana@example.com')
+    await user.type(screen.getByLabelText(/^contraseña$/i), 'secreto123')
+    await user.type(screen.getByLabelText(/teléfono/i), '1112345678')
+    submitForm()
+
+    expect(
+      await screen.findByText('Usá el formato internacional, ej. +5491112345678'),
+    ).toBeInTheDocument()
+    expect(signupRequestMock).not.toHaveBeenCalled()
   })
 
   it('registra, inicia sesión y navega al redirect sin enviar teléfono si está vacío', async () => {

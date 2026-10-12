@@ -1,14 +1,9 @@
 import type { ReactNode } from 'react'
 import { StatusBadge } from '@/components/StatusBadge'
+import { formatActivityType } from '@/lib/activityTypes'
 import { formatDateTime } from '@/lib/datetime'
 import type { ActivityDetail } from '@/lib/types'
 import { Building, Calendar, Compass, MapPin, Sparkles, Trees, User } from 'lucide-react'
-
-const ACTIVITY_TYPE_LABEL: Record<string, string> = {
-  AIRE_LIBRE: 'Aire libre',
-  TECHADA: 'Techada',
-  MIXTA: 'Mixta',
-}
 
 function getActivityTypeIcon(type: string) {
   switch (type) {
@@ -38,7 +33,7 @@ export function ActivityHero({ activity, children }: ActivityHeroProps) {
             <StatusBadge status={activity.status} />
             <div className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-800">
               {getActivityTypeIcon(activity.activityType)}
-              <span>{ACTIVITY_TYPE_LABEL[activity.activityType] ?? activity.activityType}</span>
+              <span>{formatActivityType(activity.activityType)}</span>
             </div>
           </div>
 

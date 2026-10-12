@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { StatusBadge } from '@/components/StatusBadge'
+import { formatActivityType } from '@/lib/activityTypes'
 import { formatDateTime } from '@/lib/datetime'
 import { ArrowRight, Calendar, MapPin, Users, Vote } from 'lucide-react'
 
@@ -32,14 +33,7 @@ export function ActivityCard({
 }: ActivityCardProps) {
   const roleLabel = role === 'ORGANIZER' ? 'Organizo' : role === 'PARTICIPANT' ? 'Participo' : null
 
-  const activityTypeLabel =
-    activityType === 'AIRE_LIBRE'
-      ? 'Aire libre'
-      : activityType === 'TECHADA'
-        ? 'Techada'
-        : activityType === 'MIXTA'
-          ? 'Mixta'
-          : activityType
+  const activityTypeLabel = activityType ? formatActivityType(activityType) : activityType
 
   return (
     <Link

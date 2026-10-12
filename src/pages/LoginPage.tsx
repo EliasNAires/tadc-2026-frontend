@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useForm } from 'react-hook-form'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthProvider'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,12 @@ import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/ui/password-input'
 import { getApiErrorMessage, loginRequest } from '@/lib/api'
 import { normalizeEmail } from '@/lib/email'
+import { fieldErrorProps } from '@/lib/form'
+
+type LoginFormValues = {
+  email: string
+  password: string
+}
 
 export function LoginPage() {
   const { login, isAuthenticated } = useAuth()
@@ -16,29 +22,32 @@ export function LoginPage() {
   const rawRedirect = searchParams.get('redirect') || '/'
   const redirect = rawRedirect.startsWith('/login') ? '/' : rawRedirect
 
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [submitting, setSubmitting] = useState(false)
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginFormValues>({
+    defaultValues: { email: '', password: '' },
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
+  })
 
   if (isAuthenticated) {
     return <Navigate to={redirect} replace />
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    setError(null)
-    setSubmitting(true)
+  async function onSubmit({ email, password }: LoginFormValues) {
     try {
       const data = await loginRequest(normalizeEmail(email), password)
       login(data.token, data.user)
       navigate(redirect, { replace: true })
     } catch (err) {
-      setError(getApiErrorMessage(err, 'No se pudo iniciar sesión'))
-    } finally {
-      setSubmitting(false)
+      setError('root.server', { message: getApiErrorMessage(err, 'No se pudo iniciar sesión') })
     }
   }
+
+  const serverError = errors.root?.server?.message
 
   const registerHref =
     redirect && redirect !== '/'
@@ -60,36 +69,36 @@ export function LoginPage() {
             <CardDescription>Usá tu email y contraseña de PlanCast.</CardDescription>
           </CardHeader>
           <CardContent>
-            <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-              <FormField label="Email" htmlFor="email">
+            <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)} noValidate>
+              <FormField label="Email" htmlFor="email" error={errors.email?.message}>
                 <Input
                   id="email"
-                  name="email"
                   type="email"
                   autoComplete="email"
                   placeholder="vos@ejemplo.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  {...register('email', {
+                    validate: (value) => value.trim().length > 0 || 'Ingresá tu email.',
+                  })}
+                  {...fieldErrorProps('email', errors.email?.message)}
                   required
                 />
               </FormField>
-              <FormField label="Contraseña" htmlFor="password">
+              <FormField label="Contraseña" htmlFor="password" error={errors.password?.message}>
                 <PasswordInput
                   id="password"
-                  name="password"
                   autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  {...register('password', { required: 'Ingresá tu contraseña.' })}
+                  {...fieldErrorProps('password', errors.password?.message)}
                   required
                 />
               </FormField>
-              {error ? (
+              {serverError ? (
                 <p className="text-sm text-destructive" role="alert">
-                  {error}
+                  {serverError}
                 </p>
               ) : null}
-              <Button type="submit" disabled={submitting}>
-                {submitting ? 'Ingresando…' : 'Ingresar'}
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? 'Ingresando…' : 'Ingresar'}
               </Button>
               <p className="text-sm text-muted-foreground">
                 ¿No tenés cuenta?{' '}
