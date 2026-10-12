@@ -94,6 +94,18 @@ Ejecutar el linter:
 npm run lint
 ```
 
+Formatear el código con Prettier:
+
+```bash
+npm run format
+```
+
+Verificar el formato sin modificar archivos:
+
+```bash
+npm run format:check
+```
+
 ## Documentación de diseño
 
 La documentación de diseño UI está en el repo backend, según se indica en [docs/frontend/README.md](docs/frontend/README.md).

@@ -1,15 +1,5 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import {
-  formatDateTime,
-  formatRelativeTime,
-  subtractHours,
-} from '@/lib/datetime'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { formatDateTime, formatRelativeTime, subtractHours } from '@/lib/datetime'
 import { CalendarClock, Clock, Users, Vote } from 'lucide-react'
 
 interface ActivityDeadlinesCardProps {

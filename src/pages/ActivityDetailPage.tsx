@@ -31,8 +31,8 @@ export function ActivityDetailPage() {
 
   const isOrganizer = Boolean(
     user?.id &&
-      activity?.organizerId &&
-      activity.organizerId.toLowerCase() === user.id.toLowerCase(),
+    activity?.organizerId &&
+    activity.organizerId.toLowerCase() === user.id.toLowerCase(),
   )
 
   if (loading) {

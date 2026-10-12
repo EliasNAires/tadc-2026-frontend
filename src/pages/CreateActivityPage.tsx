@@ -2,13 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { LocationMapPicker, type LocationSelection } from '@/components/LocationMapPicker'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
@@ -66,9 +60,7 @@ export function CreateActivityPage() {
     // Validación cliente (ADR-035): mismo rango que valida el backend, solo para dar
     // feedback inmediato sin esperar el 400 — el backend sigue siendo quien lo garantiza.
     if (requiredQuorum < minParticipants || requiredQuorum > maxParticipants) {
-      setError(
-        `El quórum requerido debe estar entre ${minParticipants} y ${maxParticipants}.`,
-      )
+      setError(`El quórum requerido debe estar entre ${minParticipants} y ${maxParticipants}.`)
       return
     }
     if (new Date(scheduledAtLocal).getTime() <= Date.now()) {
@@ -122,12 +114,7 @@ export function CreateActivityPage() {
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <FormField label="Título" htmlFor="title" className="sm:col-span-2">
-              <Input
-                id="title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                required
-              />
+              <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} required />
             </FormField>
             <FormField label="Descripción" htmlFor="description" className="sm:col-span-2">
               <Textarea
@@ -258,8 +245,8 @@ export function CreateActivityPage() {
           <CardHeader>
             <CardTitle>4. Plazos y votación</CardTitle>
             <CardDescription>
-              Definí cuándo se cierran la inscripción, la baja y la votación, y cuántos
-              votos hacen falta para resolverla.
+              Definí cuándo se cierran la inscripción, la baja y la votación, y cuántos votos hacen
+              falta para resolverla.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">

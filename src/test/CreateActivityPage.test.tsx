@@ -111,9 +111,7 @@ describe('CreateActivityPage', () => {
     const submitBtn = screen.getByRole('button', { name: 'Publicar actividad' })
     await user.click(submitBtn)
 
-    expect(
-      screen.getByText('Elegí un punto en el mapa antes de publicar.'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Elegí un punto en el mapa antes de publicar.')).toBeInTheDocument()
     expect(createActivityMock).not.toHaveBeenCalled()
   })
 
@@ -136,9 +134,7 @@ describe('CreateActivityPage', () => {
     const form = submitBtn.closest('form')!
     fireEvent.submit(form)
 
-    expect(
-      screen.getByText('El quórum requerido debe estar entre 2 y 12.'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('El quórum requerido debe estar entre 2 y 12.')).toBeInTheDocument()
     expect(createActivityMock).not.toHaveBeenCalled()
   })
 
@@ -197,9 +193,7 @@ describe('CreateActivityPage', () => {
       }),
     )
 
-    expect(
-      await screen.findByTestId('detail-page'),
-    ).toBeInTheDocument()
+    expect(await screen.findByTestId('detail-page')).toBeInTheDocument()
   })
 
   it('muestra mensaje de error si la API de creación de actividad falla', async () => {
@@ -215,8 +209,6 @@ describe('CreateActivityPage', () => {
     const submitBtn = screen.getByRole('button', { name: 'Publicar actividad' })
     await user.click(submitBtn)
 
-    expect(
-      await screen.findByText('Conflicto de horario con otra actividad'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Conflicto de horario con otra actividad')).toBeInTheDocument()
   })
 })

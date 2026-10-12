@@ -1,13 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button, buttonVariants } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { addDays, formatDate, formatDateTime, formatTimeOnly } from '@/lib/datetime'
 import type { ActivityDetail, OpenVoting } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -57,9 +51,7 @@ export function ActivityVotingCard({
             <Vote className="h-4 w-4" />
           </div>
           <div>
-            <CardTitle className="text-base font-bold text-amber-950">
-              Votación Abierta
-            </CardTitle>
+            <CardTitle className="text-base font-bold text-amber-950">Votación Abierta</CardTitle>
             <CardDescription className="text-xs font-medium text-amber-900">
               El clima actual no es favorable — votá alternativas
             </CardDescription>
@@ -91,12 +83,8 @@ export function ActivityVotingCard({
               handleSubmit(e)
             }}
           >
-            <p className="text-xs font-bold text-amber-950">
-              Agregar alternativa (Organizador)
-            </p>
-            <p className="text-[11px] font-medium text-amber-900">
-              {allowedDateRangeText}
-            </p>
+            <p className="text-xs font-bold text-amber-950">Agregar alternativa (Organizador)</p>
+            <p className="text-[11px] font-medium text-amber-900">{allowedDateRangeText}</p>
             <div className="flex flex-col gap-2">
               <input
                 type="datetime-local"

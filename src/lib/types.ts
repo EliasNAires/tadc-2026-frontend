@@ -6,11 +6,7 @@ export type ApiErrorBody = {
 export type Role = 'USER' | 'ADMIN'
 
 export type ActivityStatus =
-  | 'PROPUESTA'
-  | 'CONFIRMADA'
-  | 'REPROGRAMADA'
-  | 'CANCELADA'
-  | 'FINALIZADA'
+  'PROPUESTA' | 'CONFIRMADA' | 'REPROGRAMADA' | 'CANCELADA' | 'FINALIZADA'
 
 export type WeatherSource = 'CACHE' | 'OPEN_METEO' | 'OPENWEATHERMAP' | 'VISUALCROSSING'
 
@@ -255,5 +251,3 @@ export type MarkNotificationsReadResponse = {
 export type MarkNotificationsReadBody = {
   externalIds: string[]
 }
-
-

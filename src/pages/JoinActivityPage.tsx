@@ -3,13 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthProvider'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { getApiErrorMessage, getJoinPreview, joinActivity } from '@/lib/api'
 import { formatDateTime } from '@/lib/datetime'
 import type { JoinPreview } from '@/lib/types'
@@ -93,8 +87,8 @@ export function JoinActivityPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground">
-          Podés sumarte hasta {preview.joinClosesHoursBefore} h antes de que empiece ·
-          Si te arrepentís, podés bajarte hasta {preview.leaveClosesHoursBefore} h antes
+          Podés sumarte hasta {preview.joinClosesHoursBefore} h antes de que empiece · Si te
+          arrepentís, podés bajarte hasta {preview.leaveClosesHoursBefore} h antes
         </CardContent>
       </Card>
 

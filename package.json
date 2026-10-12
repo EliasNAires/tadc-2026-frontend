@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "vitest",
     "test:run": "vitest run",
     "preview": "vite preview"
@@ -35,6 +37,7 @@
     "@vitejs/plugin-react": "^6.1.0",
     "jsdom": "^30.0.1",
     "oxlint": "^1.79.0",
+    "prettier": "3.9.10",
     "tailwindcss": "^4.1.11",
     "typescript": "~5.9.2",
     "vite": "^8.2.2",

@@ -86,7 +86,7 @@ export function NotificationItemCard({
         notification.read
           ? 'border-border bg-card text-muted-foreground'
           : 'border-primary/25 bg-primary/5 text-foreground shadow-xs',
-        selected && 'ring-2 ring-primary/40 border-primary'
+        selected && 'ring-2 ring-primary/40 border-primary',
       )}
     >
       <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -106,7 +106,7 @@ export function NotificationItemCard({
         <div
           className={cn(
             'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
-            config.iconBg
+            config.iconBg,
           )}
         >
           <IconComponent className="h-5 w-5" aria-hidden="true" />
@@ -117,7 +117,9 @@ export function NotificationItemCard({
             <h3
               className={cn(
                 'text-sm',
-                notification.read ? 'font-medium text-foreground/80' : 'font-semibold text-brand-navy'
+                notification.read
+                  ? 'font-medium text-foreground/80'
+                  : 'font-semibold text-brand-navy',
               )}
             >
               {notification.activityTitle || notification.title}
@@ -125,7 +127,7 @@ export function NotificationItemCard({
             <span
               className={cn(
                 'inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium',
-                config.iconBg
+                config.iconBg,
               )}
             >
               {config.badgeLabel}
@@ -137,9 +139,7 @@ export function NotificationItemCard({
 
           <p className="text-xs text-muted-foreground">
             {notification.activityTitle ? (
-              <span className="font-medium text-foreground/70 mr-1.5">
-                {notification.title} •
-              </span>
+              <span className="font-medium text-foreground/70 mr-1.5">{notification.title} •</span>
             ) : null}
             {formatDateTime(notification.createdAt)}
           </p>
@@ -178,8 +178,6 @@ export function NotificationItemCard({
             Ir a votar
           </Link>
         )}
-
-
       </div>
     </div>
   )

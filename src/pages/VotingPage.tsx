@@ -86,7 +86,9 @@ export function VotingPage() {
       const res = await castVote(externalId, selectedOption)
       const isChange = Boolean(res.updatedAt)
       setSuccessMsg(
-        isChange ? '¡Tu voto fue actualizado exitosamente!' : '¡Tu voto fue registrado exitosamente!',
+        isChange
+          ? '¡Tu voto fue actualizado exitosamente!'
+          : '¡Tu voto fue registrado exitosamente!',
       )
       // Reload updated vote counts
       const updatedVoting = await getVotingDetail(externalId)
@@ -183,7 +185,8 @@ export function VotingPage() {
               Votación: {activity.title}
             </h1>
             <p className="mt-1 text-sm font-medium text-slate-600">
-              El clima no es favorable para la fecha estipulada. Elegí una alternativa de reprogramación.
+              El clima no es favorable para la fecha estipulada. Elegí una alternativa de
+              reprogramación.
             </p>
           </div>
 
@@ -307,8 +310,8 @@ export function VotingPage() {
                             {opt.source === 'KEEP'
                               ? 'Mantener la fecha original planificada.'
                               : opt.source === 'AUTOMATIC'
-                              ? 'Fecha alternativa propuesta automáticamente por el monitor climático.'
-                              : 'Fecha agregada manualmente por el organizador.'}
+                                ? 'Fecha alternativa propuesta automáticamente por el monitor climático.'
+                                : 'Fecha agregada manualmente por el organizador.'}
                           </p>
                         </div>
                       </div>
@@ -381,7 +384,9 @@ export function VotingPage() {
                   Sin Ganador — Actividad Cancelada
                 </p>
                 <p className="text-sm font-medium text-rose-900">
-                  La votación finalizó sin una opción ganadora debido a falta de quórum o un empate entre las opciones más votadas. Por política de seguridad, la actividad fue cancelada.
+                  La votación finalizó sin una opción ganadora debido a falta de quórum o un empate
+                  entre las opciones más votadas. Por política de seguridad, la actividad fue
+                  cancelada.
                 </p>
               </div>
             )}

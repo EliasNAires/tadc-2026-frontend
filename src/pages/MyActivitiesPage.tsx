@@ -8,13 +8,7 @@ import type { MyActivityItem } from '@/lib/types'
 
 type RoleFilter = 'all' | 'organizer' | 'participant'
 type StatusFilter =
-  | 'active'
-  | 'all'
-  | 'PROPUESTA'
-  | 'CONFIRMADA'
-  | 'REPROGRAMADA'
-  | 'CANCELADA'
-  | 'FINALIZADA'
+  'active' | 'all' | 'PROPUESTA' | 'CONFIRMADA' | 'REPROGRAMADA' | 'CANCELADA' | 'FINALIZADA'
 
 export function MyActivitiesPage() {
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all')
@@ -97,7 +91,7 @@ export function MyActivitiesPage() {
                 'rounded-lg border px-3 py-1 text-xs font-medium transition-colors cursor-pointer',
                 roleFilter === value
                   ? 'border-primary bg-primary text-primary-foreground font-semibold shadow-2xs'
-                  : 'border-border bg-background text-muted-foreground hover:bg-muted'
+                  : 'border-border bg-background text-muted-foreground hover:bg-muted',
               )}
               onClick={() => setRoleFilter(value)}
             >

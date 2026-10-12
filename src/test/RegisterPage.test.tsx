@@ -34,7 +34,10 @@ function renderRegisterPage(initialEntry = '/register') {
       <Routes>
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/" element={<div data-testid="home-page">Inicio</div>} />
-        <Route path="/me/activities" element={<div data-testid="my-activities">Mis actividades</div>} />
+        <Route
+          path="/me/activities"
+          element={<div data-testid="my-activities">Mis actividades</div>}
+        />
       </Routes>
     </MemoryRouter>,
   )

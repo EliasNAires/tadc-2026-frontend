@@ -1,10 +1,4 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { AlertTriangle, CheckCircle2, Users } from 'lucide-react'
 
 interface ActivityCapacityCardProps {
@@ -20,10 +14,7 @@ export function ActivityCapacityCard({
   maxParticipants,
   requiredQuorum,
 }: ActivityCapacityCardProps) {
-  const occupancyPercentage = Math.min(
-    100,
-    Math.round((participantsCount / maxParticipants) * 100)
-  )
+  const occupancyPercentage = Math.min(100, Math.round((participantsCount / maxParticipants) * 100))
   const isQuorumMet = participantsCount >= requiredQuorum
 
   return (
@@ -57,8 +48,8 @@ export function ActivityCapacityCard({
                 occupancyPercentage >= 100
                   ? 'bg-emerald-600'
                   : isQuorumMet
-                  ? 'bg-primary'
-                  : 'bg-amber-500'
+                    ? 'bg-primary'
+                    : 'bg-amber-500'
               }`}
               style={{ width: `${occupancyPercentage}%` }}
             />

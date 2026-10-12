@@ -2,13 +2,7 @@ import { useEffect, useState } from 'react'
 import { AdminForbidden } from '@/components/admin/AdminForbidden'
 import { AdminSubnav } from '@/components/admin/AdminSubnav'
 import { StatusBadge } from '@/components/StatusBadge'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { getAdminStatistics, getApiErrorCode, getApiErrorMessage } from '@/lib/api'
 import type { ActivityStatus, AdminStatistics } from '@/lib/types'
 
@@ -77,13 +71,14 @@ export function AdminStatsTab() {
 
       <AdminSubnav />
 
-      <div className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-brand-navy" role="status">
+      <div
+        className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-brand-navy"
+        role="status"
+      >
         Panel restringido: solo administradores pueden ver estas estadísticas.
       </div>
 
-      {loading ? (
-        <p className="text-sm text-muted-foreground">Cargando métricas…</p>
-      ) : null}
+      {loading ? <p className="text-sm text-muted-foreground">Cargando métricas…</p> : null}
 
       {error ? (
         <p className="text-sm text-destructive" role="alert">
@@ -145,7 +140,9 @@ export function AdminStatsTab() {
                     <p className="mt-1 text-2xl font-bold text-brand-navy">
                       {formatCount(stats.notificationsTotal)}
                     </p>
-                    <p className="mt-1 text-xs text-muted-foreground">Avisos en bandeja de usuarios</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Avisos en bandeja de usuarios
+                    </p>
                   </div>
                 </CardContent>
               </Card>
@@ -166,7 +163,9 @@ export function AdminStatsTab() {
                       <p className="mt-1 text-2xl font-bold text-brand-navy">
                         {formatCount(stats.weatherObservationsTotal)}
                       </p>
-                      <p className="mt-1 text-xs text-muted-foreground">Total de observaciones registradas</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Total de observaciones registradas
+                      </p>
                     </div>
                     <ul className="grid gap-2">
                       <li className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2.5">

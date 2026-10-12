@@ -16,7 +16,9 @@ vi.mock('@/lib/api', async (importOriginal) => {
 
 const getMyActivitiesMock = vi.mocked(getMyActivities)
 
-function item(overrides: Partial<MyActivityItem> & Pick<MyActivityItem, 'externalId' | 'title'>): MyActivityItem {
+function item(
+  overrides: Partial<MyActivityItem> & Pick<MyActivityItem, 'externalId' | 'title'>,
+): MyActivityItem {
   return {
     scheduledAt: '2026-12-01T18:00:00Z',
     locationName: 'Obelisco',
@@ -29,8 +31,18 @@ function item(overrides: Partial<MyActivityItem> & Pick<MyActivityItem, 'externa
 
 const items: MyActivityItem[] = [
   item({ externalId: 'a-3', title: 'Tercera', scheduledAt: '2026-12-30T18:00:00Z' }),
-  item({ externalId: 'a-1', title: 'Primera', scheduledAt: '2026-12-01T18:00:00Z', status: 'PROPUESTA' }),
-  item({ externalId: 'a-2', title: 'Segunda', scheduledAt: '2026-12-15T18:00:00Z', role: 'ORGANIZER' }),
+  item({
+    externalId: 'a-1',
+    title: 'Primera',
+    scheduledAt: '2026-12-01T18:00:00Z',
+    status: 'PROPUESTA',
+  }),
+  item({
+    externalId: 'a-2',
+    title: 'Segunda',
+    scheduledAt: '2026-12-15T18:00:00Z',
+    role: 'ORGANIZER',
+  }),
   item({ externalId: 'a-c', title: 'Cancelada una', status: 'CANCELADA' }),
   item({ externalId: 'a-f', title: 'Finalizada una', status: 'FINALIZADA' }),
 ]

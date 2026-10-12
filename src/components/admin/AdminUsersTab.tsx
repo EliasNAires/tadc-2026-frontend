@@ -4,13 +4,7 @@ import { AdminForbidden } from '@/components/admin/AdminForbidden'
 import { AdminSubnav } from '@/components/admin/AdminSubnav'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { assignUserRole, getApiErrorCode, getApiErrorMessage, listAdminUsers } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import type { Role, UserResponse } from '@/lib/types'
@@ -109,7 +103,10 @@ export function AdminUsersTab() {
 
       <AdminSubnav />
 
-      <div className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-brand-navy" role="status">
+      <div
+        className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-brand-navy"
+        role="status"
+      >
         Solo administradores pueden gestionar estos permisos. No podés cambiar tu propio acceso.
       </div>
 
@@ -182,12 +179,12 @@ export function AdminUsersTab() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {loading ? (
-            <p className="text-sm text-muted-foreground">Cargando personas…</p>
-          ) : null}
+          {loading ? <p className="text-sm text-muted-foreground">Cargando personas…</p> : null}
 
           {!loading && items.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No hay personas que coincidan con la búsqueda.</p>
+            <p className="text-sm text-muted-foreground">
+              No hay personas que coincidan con la búsqueda.
+            </p>
           ) : null}
 
           {!loading && items.length > 0 ? (
@@ -195,7 +192,10 @@ export function AdminUsersTab() {
               {items.map((item) => {
                 const isSelf = item.id === user?.id
                 return (
-                  <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <li
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3"
+                  >
                     <div>
                       <p className="font-semibold text-brand-navy">{item.username}</p>
                       <p className="text-sm text-muted-foreground">{item.email}</p>
@@ -232,7 +232,10 @@ export function AdminUsersTab() {
           ) : null}
 
           {totalPages > 1 ? (
-            <nav className="mt-4 flex flex-wrap items-center justify-between gap-3" aria-label="Paginación del listado">
+            <nav
+              className="mt-4 flex flex-wrap items-center justify-between gap-3"
+              aria-label="Paginación del listado"
+            >
               <p className="text-sm text-muted-foreground">
                 Página {page + 1} de {totalPages}
               </p>

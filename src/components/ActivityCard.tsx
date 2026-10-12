@@ -30,17 +30,16 @@ export function ActivityCard({
   organizerUsername,
   activityType,
 }: ActivityCardProps) {
-  const roleLabel =
-    role === 'ORGANIZER' ? 'Organizo' : role === 'PARTICIPANT' ? 'Participo' : null
+  const roleLabel = role === 'ORGANIZER' ? 'Organizo' : role === 'PARTICIPANT' ? 'Participo' : null
 
   const activityTypeLabel =
     activityType === 'AIRE_LIBRE'
       ? 'Aire libre'
       : activityType === 'TECHADA'
-      ? 'Techada'
-      : activityType === 'MIXTA'
-      ? 'Mixta'
-      : activityType
+        ? 'Techada'
+        : activityType === 'MIXTA'
+          ? 'Mixta'
+          : activityType
 
   return (
     <Link
@@ -94,7 +93,8 @@ export function ActivityCard({
           </div>
           {organizerUsername ? (
             <p className="pt-0.5 text-[11px] text-slate-500">
-              Organizado por <strong className="font-semibold text-slate-700">{organizerUsername}</strong>
+              Organizado por{' '}
+              <strong className="font-semibold text-slate-700">{organizerUsername}</strong>
             </p>
           ) : null}
         </div>

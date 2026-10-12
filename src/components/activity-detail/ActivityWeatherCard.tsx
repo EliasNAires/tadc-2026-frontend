@@ -1,10 +1,4 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { formatDateTime, parseIsoDurationHours } from '@/lib/datetime'
 import type { WeatherForecast } from '@/lib/types'
 import {
@@ -86,8 +80,8 @@ export function ActivityWeatherCard({
                 weather.evaluation === 'ACCEPTABLE'
                   ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
                   : weather.evaluation === 'UNFAVORABLE'
-                  ? 'border-amber-300 bg-amber-50 text-amber-950'
-                  : 'border-slate-300 bg-slate-100 text-slate-900'
+                    ? 'border-amber-300 bg-amber-50 text-amber-950'
+                    : 'border-slate-300 bg-slate-100 text-slate-900'
               }`}
             >
               <div className="flex items-center gap-2.5">
@@ -161,7 +155,8 @@ export function ActivityWeatherCard({
               <div>
                 {warningHours ? (
                   <span>
-                    Te notificaremos con <strong className="font-bold text-sky-950">{warningHours} horas</strong> de
+                    Te notificaremos con{' '}
+                    <strong className="font-bold text-sky-950">{warningHours} horas</strong> de
                     anticipación si las condiciones empeoran.
                   </span>
                 ) : (

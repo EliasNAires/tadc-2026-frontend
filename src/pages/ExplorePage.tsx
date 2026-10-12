@@ -111,11 +111,17 @@ export function ExplorePage() {
                   'rounded-lg border px-3 py-1 text-xs font-medium transition-colors cursor-pointer',
                   type === val
                     ? 'border-primary bg-primary text-primary-foreground font-semibold shadow-2xs'
-                    : 'border-border bg-background text-muted-foreground hover:bg-muted'
+                    : 'border-border bg-background text-muted-foreground hover:bg-muted',
                 )}
                 aria-pressed={type === val}
                 onClick={() =>
-                  setFilters((f) => ({ ...f, type: val, location: locationDraft, date: dateDraft, page: 0 }))
+                  setFilters((f) => ({
+                    ...f,
+                    type: val,
+                    location: locationDraft,
+                    date: dateDraft,
+                    page: 0,
+                  }))
                 }
               >
                 {label}
@@ -165,7 +171,12 @@ export function ExplorePage() {
                 Limpiar
               </button>
             ) : null}
-            <Button type="submit" size="sm" disabled={loading} className="h-8 text-xs font-semibold px-4">
+            <Button
+              type="submit"
+              size="sm"
+              disabled={loading}
+              className="h-8 text-xs font-semibold px-4"
+            >
               Buscar
             </Button>
           </div>
@@ -202,7 +213,10 @@ export function ExplorePage() {
       )}
 
       {!loading && totalPages > 1 ? (
-        <nav className="flex flex-wrap items-center justify-between gap-3" aria-label="Paginación del listado">
+        <nav
+          className="flex flex-wrap items-center justify-between gap-3"
+          aria-label="Paginación del listado"
+        >
           <p className="text-sm text-muted-foreground">
             Página {page + 1} de {totalPages}
           </p>

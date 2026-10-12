@@ -106,9 +106,7 @@ describe('NotificationsPage', () => {
 
     renderNotificationsPage()
 
-    expect(
-      screen.getByText('Error del servidor al obtener notificaciones'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Error del servidor al obtener notificaciones')).toBeInTheDocument()
 
     const retryBtn = screen.getByRole('button', { name: /reintentar/i })
     await user.click(retryBtn)

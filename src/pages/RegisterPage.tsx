@@ -2,13 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthProvider'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/ui/password-input'
@@ -58,9 +52,7 @@ export function RegisterPage() {
   }
 
   const loginHref =
-    redirect && redirect !== '/'
-      ? `/login?redirect=${encodeURIComponent(redirect)}`
-      : '/login'
+    redirect && redirect !== '/' ? `/login?redirect=${encodeURIComponent(redirect)}` : '/login'
 
   return (
     <div className="grid min-h-screen lg:grid-cols-[45%_1fr]">

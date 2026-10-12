@@ -166,7 +166,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           setUnreadCount((prev) => Math.max(0, prev - 1))
         } else {
           setItems((prev) =>
-            prev.map((i) => (i.externalId === externalId ? { ...i, read: true } : i))
+            prev.map((i) => (i.externalId === externalId ? { ...i, read: true } : i)),
           )
         }
       } catch (err) {
@@ -176,7 +176,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         setActionLoading(false)
       }
     },
-    [activeTab]
+    [activeTab],
   )
 
   const markBulkAsRead = useCallback(
@@ -191,20 +191,18 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           setItems((prev) => prev.filter((i) => !idsSet.has(i.externalId)))
           setUnreadCount((prev) => Math.max(0, prev - externalIds.length))
         } else {
-          setItems((prev) =>
-            prev.map((i) => (idsSet.has(i.externalId) ? { ...i, read: true } : i))
-          )
+          setItems((prev) => prev.map((i) => (idsSet.has(i.externalId) ? { ...i, read: true } : i)))
         }
       } catch (err) {
         setActionError(
-          getApiErrorMessage(err, 'No se pudieron marcar las notificaciones seleccionadas.')
+          getApiErrorMessage(err, 'No se pudieron marcar las notificaciones seleccionadas.'),
         )
         throw err
       } finally {
         setActionLoading(false)
       }
     },
-    [activeTab]
+    [activeTab],
   )
 
   const effectiveCount = isAuthenticated ? unreadCount : 0
@@ -241,7 +239,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       clearActionError,
       registerPage,
       unregisterPage,
-    ]
+    ],
   )
 
   return <NotificationContext.Provider value={value}>{children}</NotificationContext.Provider>

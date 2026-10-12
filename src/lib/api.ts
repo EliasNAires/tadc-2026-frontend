@@ -89,7 +89,9 @@ export async function getActivity(externalId: string): Promise<ActivityDetail> {
   return data
 }
 
-export async function cancelActivity(externalId: string): Promise<{ externalId: string; status: string }> {
+export async function cancelActivity(
+  externalId: string,
+): Promise<{ externalId: string; status: string }> {
   const { data } = await apiClient.post<{ externalId: string; status: string }>(
     `/api/activities/${externalId}/cancel`,
   )
@@ -158,9 +160,12 @@ export async function castVote(
   votingExternalId: string,
   optionExternalId: string,
 ): Promise<CastVoteResponse> {
-  const { data } = await apiClient.post<CastVoteResponse>(`/api/votings/${votingExternalId}/votes`, {
-    optionExternalId,
-  })
+  const { data } = await apiClient.post<CastVoteResponse>(
+    `/api/votings/${votingExternalId}/votes`,
+    {
+      optionExternalId,
+    },
+  )
   return data
 }
 
@@ -204,7 +209,9 @@ export async function getNotifications(read = false): Promise<NotificationsRespo
 }
 
 export async function getUnreadNotificationsCount(): Promise<UnreadCountResponse> {
-  const { data } = await apiClient.get<UnreadCountResponse>('/api/users/me/notifications/unread-count')
+  const { data } = await apiClient.get<UnreadCountResponse>(
+    '/api/users/me/notifications/unread-count',
+  )
   return data
 }
 

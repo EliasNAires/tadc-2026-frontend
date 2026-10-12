@@ -103,9 +103,7 @@ export function LocationMapPicker({ value, onChange, disabled }: LocationMapPick
           <MapResizeFix />
           <MapViewSync position={markerPosition} />
           <MapClickHandler disabled={disabled || resolving} onPick={handlePick} />
-          {markerPosition ? (
-            <Marker position={markerPosition} icon={defaultLeafletIcon} />
-          ) : null}
+          {markerPosition ? <Marker position={markerPosition} icon={defaultLeafletIcon} /> : null}
         </MapContainer>
       </div>
       {resolving ? (

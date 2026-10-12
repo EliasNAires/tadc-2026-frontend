@@ -28,7 +28,10 @@ function renderLoginPage(initialEntry = '/login') {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/" element={<div data-testid="home-page">Inicio</div>} />
-        <Route path="/me/activities" element={<div data-testid="my-activities">Mis actividades</div>} />
+        <Route
+          path="/me/activities"
+          element={<div data-testid="my-activities">Mis actividades</div>}
+        />
       </Routes>
     </MemoryRouter>,
   )

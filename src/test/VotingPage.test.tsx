@@ -2,12 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  castVote,
-  getActivity,
-  getVotingDetail,
-  getVotingResults,
-} from '@/lib/api'
+import { castVote, getActivity, getVotingDetail, getVotingResults } from '@/lib/api'
 import type { ActivityDetail, VotingDetail, VotingResults } from '@/lib/types'
 import { VotingPage } from '@/pages/VotingPage'
 
@@ -143,9 +138,7 @@ describe('VotingPage', () => {
         { ...mockVotingOpen.options[1], votesCount: 2 },
       ],
     }
-    getVotingDetailMock
-      .mockResolvedValueOnce(mockVotingOpen)
-      .mockResolvedValueOnce(updatedVoting)
+    getVotingDetailMock.mockResolvedValueOnce(mockVotingOpen).mockResolvedValueOnce(updatedVoting)
 
     renderVotingPage()
 
@@ -158,9 +151,7 @@ describe('VotingPage', () => {
     await user.click(submitBtn)
 
     expect(castVoteMock).toHaveBeenCalledWith('vote-123', 'opt-auto')
-    expect(
-      await screen.findByText('¡Tu voto fue registrado exitosamente!'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('¡Tu voto fue registrado exitosamente!')).toBeInTheDocument()
   })
 
   it('muestra mensaje de actualización cuando se cambia un voto previo', async () => {
@@ -187,9 +178,7 @@ describe('VotingPage', () => {
     const submitBtn = screen.getByRole('button', { name: /cambiar voto/i })
     await user.click(submitBtn)
 
-    expect(
-      await screen.findByText('¡Tu voto fue actualizado exitosamente!'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('¡Tu voto fue actualizado exitosamente!')).toBeInTheDocument()
   })
 
   it('muestra mensaje de error si falla la emisión del voto', async () => {

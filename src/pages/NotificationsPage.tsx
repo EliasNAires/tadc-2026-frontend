@@ -107,7 +107,7 @@ export function NotificationsPage() {
               'rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer',
               activeTab === 'unread'
                 ? 'border-primary bg-primary text-primary-foreground shadow-2xs'
-                : 'border-border bg-background text-muted-foreground hover:bg-muted'
+                : 'border-border bg-background text-muted-foreground hover:bg-muted',
             )}
             onClick={() => setActiveTab('unread')}
           >
@@ -119,7 +119,7 @@ export function NotificationsPage() {
               'rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer',
               activeTab === 'read'
                 ? 'border-primary bg-primary text-primary-foreground shadow-2xs'
-                : 'border-border bg-background text-muted-foreground hover:bg-muted'
+                : 'border-border bg-background text-muted-foreground hover:bg-muted',
             )}
             onClick={() => setActiveTab('read')}
           >
@@ -174,8 +174,8 @@ export function NotificationsPage() {
               {allSelected
                 ? 'Deseleccionar todas'
                 : selectedIds.size > 0
-                ? `${selectedIds.size} de ${items.length} seleccionadas`
-                : 'Seleccionar todas'}
+                  ? `${selectedIds.size} de ${items.length} seleccionadas`
+                  : 'Seleccionar todas'}
             </span>
           </label>
 

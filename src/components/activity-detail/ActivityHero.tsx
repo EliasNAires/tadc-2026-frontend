@@ -2,16 +2,7 @@ import type { ReactNode } from 'react'
 import { StatusBadge } from '@/components/StatusBadge'
 import { formatDateTime } from '@/lib/datetime'
 import type { ActivityDetail } from '@/lib/types'
-import {
-  Building,
-  Calendar,
-  Compass,
-  MapPin,
-  Sparkles,
-  Trees,
-  User,
-} from 'lucide-react'
-
+import { Building, Calendar, Compass, MapPin, Sparkles, Trees, User } from 'lucide-react'
 
 const ACTIVITY_TYPE_LABEL: Record<string, string> = {
   AIRE_LIBRE: 'Aire libre',
