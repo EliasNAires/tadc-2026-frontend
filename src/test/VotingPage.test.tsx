@@ -1,8 +1,16 @@
-import { screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { castVote, getActivity, getVotingDetail, getVotingResults } from '@/lib/api'
+import { useAuth } from '@/auth/AuthProvider'
+import {
+  addReschedulingOption,
+  castVote,
+  getActivity,
+  getVotingDetail,
+  getVotingResults,
+} from '@/lib/api'
+import { localDateTimeToIso } from '@/lib/datetime'
 import type { ActivityDetail, VotingDetail, VotingResults } from '@/lib/types'
 import { VotingPage } from '@/pages/VotingPage'
 import { renderWithProviders } from '@/test/renderWithProviders'
@@ -15,13 +23,33 @@ vi.mock('@/lib/api', async (importOriginal) => {
     getActivity: vi.fn(),
     castVote: vi.fn(),
     getVotingResults: vi.fn(),
+    addReschedulingOption: vi.fn(),
   }
 })
+
+vi.mock('@/auth/AuthProvider', () => ({
+  useAuth: vi.fn(),
+}))
 
 const getVotingDetailMock = vi.mocked(getVotingDetail)
 const getActivityMock = vi.mocked(getActivity)
 const castVoteMock = vi.mocked(castVote)
 const getVotingResultsMock = vi.mocked(getVotingResults)
+const addReschedulingOptionMock = vi.mocked(addReschedulingOption)
+const useAuthMock = vi.mocked(useAuth)
+
+function mockLoggedUser(id: string) {
+  useAuthMock.mockReturnValue({
+    user: { id, email: `${id}@plancast.com`, username: id, role: 'USER' },
+    token: 'jwt-token',
+    isAuthenticated: true,
+    isAdmin: false,
+    login: vi.fn(),
+    logout: vi.fn(),
+  })
+}
+
+const ALTERNATIVE_DATE = '2026-10-17T10:00'
 
 const mockActivity: ActivityDetail = {
   externalId: 'act-123',
@@ -95,6 +123,7 @@ describe('VotingPage', () => {
     vi.clearAllMocks()
     getVotingDetailMock.mockResolvedValue(mockVotingOpen)
     getActivityMock.mockResolvedValue(mockActivity)
+    mockLoggedUser('participant-1')
   })
 
   it('muestra estado de carga mientras se obtienen los datos', () => {
@@ -226,5 +255,105 @@ describe('VotingPage', () => {
 
     expect(await screen.findByText('Votación Finalizada')).toBeInTheDocument()
     expect(screen.getByText('Opción Ganadora')).toBeInTheDocument()
+  })
+  describe('alternativa manual del organizador', () => {
+    const addButton = () => screen.getByRole('button', { name: 'Agregar alternativa' })
+    const dateInput = () => screen.getByLabelText('Fecha y horario de la alternativa')
+
+    it('VotacionPagina_organizadorAgregaAlternativa', async () => {
+      // organizerId comparado sin distinguir mayúsculas, como en el detalle
+      mockLoggedUser('ORG-1')
+      const withManual: VotingDetail = {
+        ...mockVotingOpen,
+        options: [
+          ...mockVotingOpen.options,
+          {
+            externalId: 'opt-manual',
+            proposedAt: localDateTimeToIso(ALTERNATIVE_DATE),
+            source: 'MANUAL',
+            votesCount: 0,
+          },
+        ],
+      }
+      getVotingDetailMock.mockResolvedValueOnce(mockVotingOpen).mockResolvedValue(withManual)
+      addReschedulingOptionMock.mockResolvedValue({
+        votingExternalId: 'vote-123',
+        option: {
+          externalId: 'opt-manual',
+          proposedAt: localDateTimeToIso(ALTERNATIVE_DATE),
+          source: 'MANUAL',
+        },
+      })
+
+      renderVotingPage()
+      expect(await screen.findByText('Agregar alternativa (Organizador)')).toBeInTheDocument()
+      expect(screen.getByText(/^Fechas permitidas:/)).toBeInTheDocument()
+      expect(screen.queryByText('Propuesta Organizador')).not.toBeInTheDocument()
+      const detailCallsBefore = getVotingDetailMock.mock.calls.length
+
+      fireEvent.change(dateInput(), { target: { value: ALTERNATIVE_DATE } })
+      fireEvent.click(addButton())
+
+      await waitFor(() =>
+        expect(addReschedulingOptionMock).toHaveBeenCalledWith(
+          'act-123',
+          localDateTimeToIso(ALTERNATIVE_DATE),
+        ),
+      )
+      expect(addReschedulingOptionMock).toHaveBeenCalledTimes(1)
+      expect(await screen.findByText('Propuesta Organizador')).toBeInTheDocument()
+      expect(getVotingDetailMock.mock.calls.length).toBeGreaterThan(detailCallsBefore)
+      expect(dateInput()).toHaveValue('')
+    })
+
+    it('VotacionPagina_noOrganizadorSinFormulario', async () => {
+      renderVotingPage()
+      await screen.findByRole('heading', { level: 1 })
+
+      expect(screen.queryByText('Agregar alternativa (Organizador)')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Agregar alternativa' })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /confirmar voto/i })).toBeInTheDocument()
+    })
+
+    it('VotacionPagina_votacionCerradaSinFormulario', async () => {
+      mockLoggedUser('org-1')
+      getVotingDetailMock.mockResolvedValue({
+        ...mockVotingOpen,
+        status: 'RESOLVED',
+        winnerOptionExternalId: 'opt-auto',
+      })
+      getVotingResultsMock.mockResolvedValue({
+        votingExternalId: 'vote-123',
+        status: 'RESOLVED',
+        winnerOptionExternalId: 'opt-auto',
+        options: [],
+      })
+
+      renderVotingPage()
+      expect(await screen.findByText('Votación Finalizada')).toBeInTheDocument()
+
+      expect(screen.queryByText('Agregar alternativa (Organizador)')).not.toBeInTheDocument()
+      expect(screen.queryByLabelText('Fecha y horario de la alternativa')).not.toBeInTheDocument()
+    })
+
+    it('VotacionPagina_errorFueraDePolitica', async () => {
+      mockLoggedUser('org-1')
+      addReschedulingOptionMock.mockRejectedValue(
+        new Error('La alternativa manual queda fuera de la política de reprogramación.'),
+      )
+
+      renderVotingPage()
+      await screen.findByText('Agregar alternativa (Organizador)')
+
+      fireEvent.change(dateInput(), { target: { value: ALTERNATIVE_DATE } })
+      fireEvent.click(addButton())
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'La alternativa manual queda fuera de la política de reprogramación.',
+      )
+      expect(dateInput()).toHaveValue(ALTERNATIVE_DATE)
+      expect(addButton()).toBeEnabled()
+      expect(screen.queryByText('Propuesta Organizador')).not.toBeInTheDocument()
+    })
   })
 })

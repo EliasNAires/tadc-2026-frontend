@@ -122,7 +122,12 @@ export function useAddReschedulingOption(externalId: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (proposedAt: string) => addReschedulingOption(externalId, proposedAt),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.openVoting(externalId) }),
+    onSuccess: (res) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.openVoting(externalId) }),
+        // Refresca la lista de alternativas de VotingPage
+        queryClient.invalidateQueries({ queryKey: queryKeys.voting(res.votingExternalId) }),
+      ]),
   })
 }
 

@@ -339,11 +339,15 @@ describe('Votación', () => {
       optionExternalId: 'opt-keep',
       createdAt: '2026-10-11T12:00:00Z',
     })
+    // VotingPage usa useAuth (alternativa manual del organizador, F-012)
+    signIn()
     renderWithProviders(
       <MemoryRouter initialEntries={['/votings/vote-1']}>
-        <Routes>
-          <Route path="/votings/:externalId" element={<VotingPage />} />
-        </Routes>
+        <AuthProvider>
+          <Routes>
+            <Route path="/votings/:externalId" element={<VotingPage />} />
+          </Routes>
+        </AuthProvider>
       </MemoryRouter>,
     )
 

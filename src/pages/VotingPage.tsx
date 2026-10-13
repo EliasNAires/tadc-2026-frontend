@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { useActivity } from '@/hooks/queries/activities'
+import { useAuth } from '@/auth/AuthProvider'
+import { useActivity, useAddReschedulingOption } from '@/hooks/queries/activities'
 import { useCastVote, useVotingDetail, useVotingResults } from '@/hooks/queries/votings'
 import { getApiErrorMessage } from '@/lib/api'
-import { formatDateTime, formatRelativeTime } from '@/lib/datetime'
+import { formatDateTime, formatRelativeTime, localDateTimeToIso } from '@/lib/datetime'
 import type { VotingOptionDetail } from '@/lib/types'
+import { ManualOptionForm } from '@/components/ManualOptionForm'
 import { QuorumIndicator } from '@/components/QuorumIndicator'
 import { RefreshingIndicator } from '@/components/RefreshingIndicator'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -24,6 +26,7 @@ import {
 
 export function VotingPage() {
   const { externalId } = useParams<{ externalId: string }>()
+  const { user } = useAuth()
   const votingQuery = useVotingDetail(externalId)
   const voting = votingQuery.data ?? null
   const activityQuery = useActivity(voting?.activityExternalId)
@@ -31,6 +34,7 @@ export function VotingPage() {
   const resultsQuery = useVotingResults(externalId, voting?.status === 'RESOLVED')
   const results = resultsQuery.data ?? null
   const castVoteMutation = useCastVote(externalId)
+  const addOptionMutation = useAddReschedulingOption(voting?.activityExternalId ?? '')
 
   // Vacío hasta que el usuario elige: mientras tanto vale su voto actual o la primera opción.
   const [pickedOption, setPickedOption] = useState<string>('')
@@ -45,6 +49,14 @@ export function VotingPage() {
   const refreshing =
     (votingQuery.isFetching && !votingQuery.isPending) ||
     (resultsQuery.isFetching && !resultsQuery.isPending)
+
+  async function handleAddManualOption(dateLocalString: string) {
+    try {
+      await addOptionMutation.mutateAsync(localDateTimeToIso(dateLocalString))
+    } catch (err) {
+      throw new Error(getApiErrorMessage(err, 'No se pudo agregar la alternativa'))
+    }
+  }
 
   async function handleVoteSubmit(e: FormEvent) {
     e.preventDefault()
@@ -96,6 +108,11 @@ export function VotingPage() {
   const totalVotesCast = voting.options.reduce((sum, opt) => sum + opt.votesCount, 0)
   const isVotingOpen = voting.status === 'OPEN'
   const hasUserVoted = Boolean(voting.currentUserOptionExternalId)
+  const isOrganizer = Boolean(
+    user?.id &&
+    activity.organizerId &&
+    activity.organizerId.toLowerCase() === user.id.toLowerCase(),
+  )
 
   const getOptionBadge = (source: string) => {
     switch (source) {
@@ -360,6 +377,19 @@ export function VotingPage() {
           </CardContent>
         </Card>
       )}
+
+      {/* Manual alternative (organizer, voting OPEN) */}
+      {isVotingOpen && isOrganizer ? (
+        <Card className="rounded-2xl border-amber-300 bg-amber-50/70 shadow-xs">
+          <CardContent className="pt-6">
+            <ManualOptionForm
+              activity={activity}
+              onAdd={handleAddManualOption}
+              className="border-t-0 pt-0"
+            />
+          </CardContent>
+        </Card>
+      ) : null}
 
       {/* Partial / Final Breakdown Section */}
       <Card className="rounded-2xl border-border shadow-xs">
