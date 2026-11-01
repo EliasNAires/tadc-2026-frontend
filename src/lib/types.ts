@@ -10,6 +10,13 @@ export type ActivityStatus =
 
 export type WeatherSource = 'CACHE' | 'OPEN_METEO' | 'OPENWEATHERMAP' | 'VISUALCROSSING'
 
+/** F-029: proveedor de clima que la aplicación usa para el usuario. `CURRENT` por defecto (ADR-048). */
+export type WeatherProviderPreference = 'CURRENT' | 'LEGACY'
+
+export type WeatherProviderPreferenceResponse = {
+  provider: WeatherProviderPreference
+}
+
 export type AdminStatistics = {
   activitiesTotal: number
   activitiesActiveToday: number

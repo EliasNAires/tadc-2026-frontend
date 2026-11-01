@@ -22,6 +22,8 @@ import type {
   VotingDetail,
   VotingResults,
   WeatherForecast,
+  WeatherProviderPreference,
+  WeatherProviderPreferenceResponse,
 } from '@/lib/types'
 
 export function getApiErrorMessage(error: unknown, fallback = 'Ocurrió un error'): string {
@@ -238,6 +240,24 @@ export async function markNotificationsAsReadBulk(
   const { data } = await apiClient.post<MarkNotificationsReadResponse>(
     '/api/users/me/notifications/read',
     { externalIds },
+  )
+  return data
+}
+
+/** F-029: preferencia de proveedor de clima del usuario autenticado. */
+export async function getWeatherProviderPreference(): Promise<WeatherProviderPreferenceResponse> {
+  const { data } = await apiClient.get<WeatherProviderPreferenceResponse>(
+    '/api/users/me/weather-provider',
+  )
+  return data
+}
+
+export async function updateWeatherProviderPreference(
+  provider: WeatherProviderPreference,
+): Promise<WeatherProviderPreferenceResponse> {
+  const { data } = await apiClient.put<WeatherProviderPreferenceResponse>(
+    '/api/users/me/weather-provider',
+    { provider },
   )
   return data
 }

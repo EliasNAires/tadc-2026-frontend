@@ -13,6 +13,7 @@ import { MyActivitiesPage } from '@/pages/MyActivitiesPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { NotificationsPage } from '@/pages/NotificationsPage'
 import { RegisterPage } from '@/pages/RegisterPage'
+import { SettingsPage } from '@/pages/SettingsPage'
 import { AdminLayout } from '@/components/admin/AdminLayout'
 import { AdminStatsPage } from '@/pages/AdminStatsPage'
 import { AdminUsersPage } from '@/pages/AdminUsersPage'
@@ -39,6 +40,8 @@ export default function App() {
                 <Route path="/votings/:externalId" element={<VotingPage />} />
                 <Route path="/me/activities" element={<MyActivitiesPage />} />
                 <Route path="/me/notifications" element={<NotificationsPage />} />
+                {/* F-029: preferencia de proveedor de clima del usuario */}
+                <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/admin" element={<AdminLayout />}>
                   <Route index element={<AdminStatsPage />} />
                   <Route path="users" element={<AdminUsersPage />} />
