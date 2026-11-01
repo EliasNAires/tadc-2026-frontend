@@ -231,7 +231,7 @@ export function VotingPage() {
             </p>
             <p className="text-xs font-medium text-amber-700">
               {isVotingOpen
-                ? `Cierra ${formatRelativeTime(voting.closesAt)}`
+                ? formatRelativeTime(voting.closesAt)
                 : 'La votación ya se encuentra cerrada.'}
             </p>
           </CardContent>
