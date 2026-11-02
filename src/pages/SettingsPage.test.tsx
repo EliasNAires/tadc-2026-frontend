@@ -8,8 +8,7 @@ const updateWeatherProviderPreference = vi.fn()
 
 vi.mock('@/lib/api', () => ({
   getWeatherProviderPreference: () => getWeatherProviderPreference(),
-  updateWeatherProviderPreference: (provider: string) =>
-    updateWeatherProviderPreference(provider),
+  updateWeatherProviderPreference: (provider: string) => updateWeatherProviderPreference(provider),
   getApiErrorMessage: (_error: unknown, fallback: string) => fallback,
 }))
 
