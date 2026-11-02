@@ -11,6 +11,7 @@ import {
   getActivity,
   getActivityWeather,
   getAdminStatistics,
+  getHttpClientStatusHistory,
   getMyActivities,
   getNotifications,
   getOpenVoting,
@@ -44,6 +45,7 @@ vi.mock('@/lib/api', async (importOriginal) => {
     getActivity: vi.fn(),
     getActivityWeather: vi.fn(),
     getAdminStatistics: vi.fn(),
+    getHttpClientStatusHistory: vi.fn(),
     getMyActivities: vi.fn(),
     getNotifications: vi.fn(),
     getOpenVoting: vi.fn(),
@@ -66,6 +68,7 @@ const getUnreadCountMock = vi.mocked(getUnreadNotificationsCount)
 const getNotificationsMock = vi.mocked(getNotifications)
 const markAsReadMock = vi.mocked(markNotificationAsRead)
 const getAdminStatisticsMock = vi.mocked(getAdminStatistics)
+const getHttpClientStatusHistoryMock = vi.mocked(getHttpClientStatusHistory)
 const getMyActivitiesMock = vi.mocked(getMyActivities)
 
 function apiError(status: number, body: { code: string; message: string }) {
@@ -439,6 +442,57 @@ describe('Admin', () => {
       'No tenés permisos para ver esta sección',
     )
     expect(getAdminStatisticsMock).toHaveBeenCalledTimes(1)
+    expect(getHttpClientStatusHistoryMock).not.toHaveBeenCalled()
+  })
+
+  it('Admin_muestraBreakerYSerie: un admin ve el circuit breaker y el cambio de estado', async () => {
+    getAdminStatisticsMock.mockResolvedValue({
+      activitiesTotal: 1,
+      activitiesActiveToday: 0,
+      usersTotal: 1,
+      rescheduledLast7d: 0,
+      byStatus: {
+        PROPUESTA: 1,
+        CONFIRMADA: 0,
+        REPROGRAMADA: 0,
+        CANCELADA: 0,
+        FINALIZADA: 0,
+      },
+      weatherObservationsTotal: 4,
+      weatherObservationsCached: 1,
+      weatherByProvider: {
+        OPEN_METEO: 2,
+        OPENWEATHERMAP: 1,
+        VISUALCROSSING: 0,
+        LEGACY: 0,
+      },
+      notificationsTotal: 0,
+      httpClients: [{ name: 'legacy-weather', circuitBreaker: 'OPEN', status: 'DOWN', errors: 4 }],
+      weatherCaches: {
+        current: { cacheHitRatio: 0.42 },
+        legacy: { cacheHitRatio: 0.25 },
+      },
+    })
+    getHttpClientStatusHistoryMock.mockResolvedValue({
+      points: [
+        {
+          at: '2026-10-20T18:00:00Z',
+          client: 'legacy-weather',
+          circuitBreaker: 'OPEN',
+          status: 'DOWN',
+        },
+      ],
+    })
+    renderWithProviders(
+      <MemoryRouter>
+        <AdminStatsTab />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('Abierto')).toBeInTheDocument()
+    expect(screen.getByText('25 %')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getAllByText('Caído').length).toBeGreaterThanOrEqual(2))
+    expect(getHttpClientStatusHistoryMock).toHaveBeenCalledTimes(1)
   })
 })
 

@@ -33,6 +33,7 @@ export const queryKeys = {
   notifications: (read: boolean) => ['me', 'notifications', read] as const,
   unreadCount: ['me', 'notifications', 'unreadCount'] as const,
   adminStatistics: ['admin', 'statistics'] as const,
+  httpClientStatusHistory: ['admin', 'weather-providers', 'history'] as const,
   adminUsersAll: ['admin', 'users'] as const,
   adminUsers: (params: AdminUsersParams) => ['admin', 'users', params] as const,
 }

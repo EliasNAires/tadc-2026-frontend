@@ -5,6 +5,7 @@ import type {
   ActivitySummary,
   AdminStatistics,
   ApiErrorBody,
+  HttpClientStatusHistory,
   CastVoteResponse,
   CreateActivityBody,
   JoinPreview,
@@ -186,6 +187,13 @@ export async function getVotingResults(votingExternalId: string): Promise<Voting
 
 export async function getAdminStatistics(): Promise<AdminStatistics> {
   const { data } = await apiClient.get<AdminStatistics>('/api/admin/statistics')
+  return data
+}
+
+export async function getHttpClientStatusHistory(): Promise<HttpClientStatusHistory> {
+  const { data } = await apiClient.get<HttpClientStatusHistory>(
+    '/api/admin/weather-providers/history',
+  )
   return data
 }
 

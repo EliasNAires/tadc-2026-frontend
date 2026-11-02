@@ -27,6 +27,37 @@ export type AdminStatistics = {
   weatherObservationsCached: number
   weatherByProvider: Record<'OPEN_METEO' | 'OPENWEATHERMAP' | 'VISUALCROSSING' | 'LEGACY', number>
   notificationsTotal: number
+  httpClients: HttpClientStatistics[]
+  weatherCaches: {
+    current: WeatherCacheRatio
+    legacy: WeatherCacheRatio
+  }
+}
+
+export type HttpCircuitState = 'CLOSED' | 'OPEN' | 'HALF_OPEN'
+
+export type HttpClientAvailability = 'OK' | 'DEGRADED' | 'DOWN'
+
+export type HttpClientStatistics = {
+  name: string
+  circuitBreaker: HttpCircuitState
+  status: HttpClientAvailability
+  errors: number
+}
+
+export type WeatherCacheRatio = {
+  cacheHitRatio: number
+}
+
+export type HttpClientStatusPoint = {
+  at: string
+  client: string
+  circuitBreaker: HttpCircuitState
+  status: HttpClientAvailability
+}
+
+export type HttpClientStatusHistory = {
+  points: HttpClientStatusPoint[]
 }
 
 /** ADR-039 / ADR-038: el usuario se identifica por `id` (UUID) y el rol reemplaza al flag `admin`. */

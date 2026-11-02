@@ -3,9 +3,9 @@ import { AdminSubnav } from '@/components/admin/AdminSubnav'
 import { RefreshingIndicator } from '@/components/RefreshingIndicator'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { useAdminStatistics } from '@/hooks/queries/admin'
+import { useAdminStatistics, useHttpClientStatusHistory } from '@/hooks/queries/admin'
 import { getApiErrorCode, getApiErrorMessage } from '@/lib/api'
-import type { ActivityStatus } from '@/lib/types'
+import type { ActivityStatus, HttpCircuitState, HttpClientAvailability } from '@/lib/types'
 
 const STATUS_ORDER: ActivityStatus[] = [
   'PROPUESTA',
@@ -22,13 +22,47 @@ const WEATHER_PROVIDERS = [
   ['LEGACY', 'Legacy'],
 ] as const
 
+const HTTP_CLIENTS: Record<string, string> = {
+  'open-meteo': 'Open-Meteo',
+  openweathermap: 'OpenWeatherMap',
+  visualcrossing: 'Visual Crossing',
+  'legacy-weather': 'Legacy',
+  telegram: 'Telegram',
+}
+
+const AVAILABILITY_LABEL: Record<HttpClientAvailability, string> = {
+  OK: 'OK',
+  DEGRADED: 'Degradado',
+  DOWN: 'Caído',
+}
+
+const BREAKER_LABEL: Record<HttpCircuitState, string> = {
+  CLOSED: 'Cerrado',
+  OPEN: 'Abierto',
+  HALF_OPEN: 'Semiabierto',
+}
+
+function clientLabel(name: string): string {
+  return HTTP_CLIENTS[name] ?? name
+}
+
+function formatRatio(value: number): string {
+  return `${Math.round(value * 100)} %`
+}
+
+function formatWhen(value: string): string {
+  return new Date(value).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })
+}
+
 function formatCount(value: number): string {
   return value.toLocaleString('es-AR')
 }
 
 export function AdminStatsTab() {
   const statsQuery = useAdminStatistics()
+  const historyQuery = useHttpClientStatusHistory(statsQuery.isSuccess)
   const stats = statsQuery.data ?? null
+  const history = historyQuery.data?.points ?? []
   const loading = statsQuery.isPending
   const refreshing = statsQuery.isFetching && !statsQuery.isPending
   const apiForbidden = getApiErrorCode(statsQuery.error) === 'ADMIN_REQUIRED'
@@ -171,6 +205,104 @@ export function AdminStatsTab() {
               </Card>
             </div>
           </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Clientes HTTP</CardTitle>
+              <CardDescription>
+                Circuit breaker, estado y errores desde el arranque del proceso
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-6">
+              <ul className="grid gap-2 sm:grid-cols-2">
+                <li className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2.5">
+                  <span className="text-sm font-medium text-brand-navy">Caché actual</span>
+                  <strong className="text-lg text-brand-navy">
+                    {formatRatio(stats.weatherCaches.current.cacheHitRatio)}
+                  </strong>
+                </li>
+                <li className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2.5">
+                  <span className="text-sm font-medium text-brand-navy">Caché legacy</span>
+                  <strong className="text-lg text-brand-navy">
+                    {formatRatio(stats.weatherCaches.legacy.cacheHitRatio)}
+                  </strong>
+                </li>
+              </ul>
+              <ul className="grid gap-2">
+                {stats.httpClients.map((client) => (
+                  <li
+                    key={client.name}
+                    className="grid gap-2 rounded-lg border border-border bg-background px-3 py-2.5 sm:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))] sm:items-center"
+                  >
+                    <span className="text-sm font-medium text-brand-navy">
+                      {clientLabel(client.name)}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      Estado{' '}
+                      <strong className="text-brand-navy">
+                        {AVAILABILITY_LABEL[client.status]}
+                      </strong>
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      Circuit breaker{' '}
+                      <strong className="text-brand-navy">
+                        {BREAKER_LABEL[client.circuitBreaker]}
+                      </strong>
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      Errores{' '}
+                      <strong className="text-brand-navy">{formatCount(client.errors)}</strong>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Cambios de estado</CardTitle>
+              <CardDescription>Últimas 24 horas</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {historyQuery.isPending ? (
+                <p className="text-sm text-muted-foreground">Cargando cambios…</p>
+              ) : null}
+              {historyQuery.error ? (
+                <p className="text-sm text-destructive" role="alert">
+                  {getApiErrorMessage(historyQuery.error, 'No se pudo cargar la serie')}
+                </p>
+              ) : null}
+              {!historyQuery.isPending && !historyQuery.error && history.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Sin cambios de estado en las últimas 24 horas.
+                </p>
+              ) : null}
+              {history.length > 0 ? (
+                <ul className="grid gap-2">
+                  {history.map((point) => (
+                    <li
+                      key={`${point.client}-${point.at}`}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-background px-3 py-2.5"
+                    >
+                      <span className="text-sm font-medium text-brand-navy">
+                        {clientLabel(point.client)}
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        {AVAILABILITY_LABEL[point.status]}
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        {BREAKER_LABEL[point.circuitBreaker]}
+                      </span>
+                      <time className="text-sm text-muted-foreground" dateTime={point.at}>
+                        {formatWhen(point.at)}
+                      </time>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </CardContent>
+          </Card>
         </>
       ) : null}
     </div>

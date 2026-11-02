@@ -1,5 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { assignUserRole, getAdminStatistics, listAdminUsers } from '@/lib/api'
+import {
+  assignUserRole,
+  getAdminStatistics,
+  getHttpClientStatusHistory,
+  listAdminUsers,
+} from '@/lib/api'
 import { queryKeys, type AdminUsersParams } from '@/lib/queryKeys'
 import type { Role } from '@/lib/types'
 
@@ -7,6 +12,14 @@ export function useAdminStatistics() {
   return useQuery({
     queryKey: queryKeys.adminStatistics,
     queryFn: getAdminStatistics,
+  })
+}
+
+export function useHttpClientStatusHistory(enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.httpClientStatusHistory,
+    queryFn: getHttpClientStatusHistory,
+    enabled,
   })
 }
 
