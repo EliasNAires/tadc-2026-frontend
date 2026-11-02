@@ -8,7 +8,7 @@ export type Role = 'USER' | 'ADMIN'
 export type ActivityStatus =
   'PROPUESTA' | 'CONFIRMADA' | 'REPROGRAMADA' | 'CANCELADA' | 'FINALIZADA'
 
-export type WeatherSource = 'CACHE' | 'OPEN_METEO' | 'OPENWEATHERMAP' | 'VISUALCROSSING'
+export type WeatherSource = 'CACHE' | 'OPEN_METEO' | 'OPENWEATHERMAP' | 'VISUALCROSSING' | 'LEGACY'
 
 /** F-029: proveedor de clima que la aplicación usa para el usuario. `CURRENT` por defecto (ADR-048). */
 export type WeatherProviderPreference = 'CURRENT' | 'LEGACY'
@@ -25,7 +25,7 @@ export type AdminStatistics = {
   byStatus: Record<ActivityStatus, number>
   weatherObservationsTotal: number
   weatherObservationsCached: number
-  weatherByProvider: Record<'OPEN_METEO' | 'OPENWEATHERMAP' | 'VISUALCROSSING', number>
+  weatherByProvider: Record<'OPEN_METEO' | 'OPENWEATHERMAP' | 'VISUALCROSSING' | 'LEGACY', number>
   notificationsTotal: number
 }
 

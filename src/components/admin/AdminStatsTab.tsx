@@ -19,6 +19,7 @@ const WEATHER_PROVIDERS = [
   ['OPEN_METEO', 'Open-Meteo'],
   ['OPENWEATHERMAP', 'OpenWeatherMap'],
   ['VISUALCROSSING', 'Visual Crossing'],
+  ['LEGACY', 'Legacy'],
 ] as const
 
 function formatCount(value: number): string {
