@@ -29,7 +29,7 @@ const OPTIONS: Option[] = [
     value: 'LEGACY',
     title: 'Proveedor legacy',
     description:
-      'El servicio heredado. Puede tardar, fallar o no estar disponible; si eso pasa, vas a ver el aviso en la actividad.',
+      'El servicio heredado. Puede tardar, fallar o no estar disponible; si eso pasa, PlanCast te muestra el pronóstico del servicio por defecto.',
     icon: ServerCog,
   },
 ]
