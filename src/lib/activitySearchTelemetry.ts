@@ -55,9 +55,11 @@ export async function traceActivitySearch<T>(
     searches.set(query, operation)
     const unsubscribe = cache.subscribe((event) => {
       if (event.query !== query) return
+      // Termina cuando la query deja de buscar: éxito, error o una cancelación de React Query,
+      // que restaura el estado anterior sin pasar por 'success' ni 'error'.
       if (
         event.type !== 'removed' &&
-        (event.type !== 'updated' || !['success', 'error'].includes(event.action.type))
+        (event.type !== 'updated' || event.query.state.fetchStatus !== 'idle')
       )
         return
       if (
