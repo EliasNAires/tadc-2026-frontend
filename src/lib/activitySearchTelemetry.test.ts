@@ -1,7 +1,7 @@
 import { SpanKind, SpanStatusCode } from '@opentelemetry/api'
 import { ExportResultCode } from '@opentelemetry/core'
 import type { ReadableSpan } from '@opentelemetry/sdk-trace-base'
-import { QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, QueryClient, QueryObserver } from '@tanstack/react-query'
 import { AxiosError, AxiosHeaders, CanceledError } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { traceActivitySearch, traceCachedActivitySearch } from './activitySearchTelemetry'
@@ -197,6 +197,40 @@ describe('telemetría de la búsqueda (F-036)', () => {
       const parent = ui.find((span) => span.spanContext().spanId === parentId(attempt))
       expect(parent?.spanContext().traceId).toBe(attempt.spanContext().traceId)
     }
+  })
+
+  it('keepPreviousData: el span de la búsqueda nueva cierra con su respuesta, no al mostrar los datos anteriores', async () => {
+    const pending = deferred()
+    const options = (key: string, request: Request) => {
+      const queryKey = ['activities', 'search', key]
+      return {
+        queryKey,
+        queryFn: () => traceActivitySearch(client.getQueryCache(), queryKey, request),
+        placeholderData: keepPreviousData,
+        retry: false,
+      }
+    }
+    const observer = new QueryObserver<Page>(
+      client,
+      options('previa', async () => ({ items: ['previa'] })),
+    )
+    const unsubscribe = observer.subscribe(() => {})
+    await vi.waitFor(() => expect(observer.getCurrentResult().data).toEqual({ items: ['previa'] }))
+
+    observer.setOptions(options('nueva', () => pending.promise))
+    await vi.waitFor(() => expect(observer.getCurrentResult().fetchStatus).toBe('fetching'))
+
+    expect(observer.getCurrentResult().isPlaceholderData).toBe(true)
+    expect(observer.getCurrentResult().data).toEqual({ items: ['previa'] })
+    expect(spansNamed('activities.search.ui')).toHaveLength(1)
+
+    pending.resolve({ items: ['nueva'] })
+    await vi.waitFor(() => expect(observer.getCurrentResult().data).toEqual({ items: ['nueva'] }))
+
+    const ui = spansNamed('activities.search.ui')
+    expect(ui).toHaveLength(2)
+    expect(ui[1].status.code).toBe(SpanStatusCode.UNSET)
+    unsubscribe()
   })
 
   it('Recarga en segundo plano: un refetch de la misma query abre una interacción nueva', async () => {
