@@ -72,9 +72,11 @@ export async function searchActivities(
     size?: number
   },
   headers?: Record<string, string>,
+  signal?: AbortSignal,
 ): Promise<PageResponse<ActivitySummary>> {
   const { data } = await apiClient.get<PageResponse<ActivitySummary>>('/api/activities', {
     headers,
+    signal,
     params: {
       type: params.type || undefined,
       location: params.location || undefined,

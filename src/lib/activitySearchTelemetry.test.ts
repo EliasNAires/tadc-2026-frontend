@@ -128,7 +128,8 @@ describe('telemetría de la búsqueda (F-036)', () => {
     expect(request.mock.calls[0][0]).toEqual({ traceparent: `00-${traceId}-${spanId}-01` })
   })
 
-  it('Collector caído: la exportación falla y la búsqueda igual devuelve los resultados', async () => {
+  // Simula el exportador fallando; con el Collector detenido de verdad se verificó en Chrome (F-036).
+  it('Exportación fallida: la búsqueda igual devuelve los resultados', async () => {
     otel.collectorDown = true
     const request = vi.fn<Request>().mockResolvedValue({ items: ['a', 'b'] })
 
@@ -220,13 +221,21 @@ describe('telemetría de la búsqueda (F-036)', () => {
     expect(spansNamed('GET /api/activities')).toHaveLength(0)
   })
 
-  it('Sin datos sensibles: los atributos no llevan filtros, query string ni token', async () => {
-    localStorage.setItem('token', 'jwt-secreto')
+  it('Atributos acotados: solo claves permitidas y ruta sin query string', async () => {
     await search(client, 'Palermo', vi.fn<Request>().mockResolvedValue({ items: [] }))
+    traceCachedActivitySearch()
 
-    const values = JSON.stringify(otel.exported.map((span) => span.attributes))
-    expect(values).not.toContain('Palermo')
-    expect(values).not.toContain('?')
-    expect(values).not.toContain('jwt-secreto')
+    // Agregar un atributo nuevo obliga a revisar acá que no lleve filtros, tokens ni datos personales.
+    const allowed = [
+      'http.request.method',
+      'url.path',
+      'http.response.status_code',
+      'plancast.search.source',
+    ]
+    const keys = otel.exported.flatMap((span) => Object.keys(span.attributes))
+    expect(keys.length).toBeGreaterThan(0)
+    expect(keys.filter((key) => !allowed.includes(key))).toEqual([])
+    const [attempt] = spansNamed('GET /api/activities')
+    expect(attempt.attributes['url.path']).toBe('/api/activities')
   })
 })

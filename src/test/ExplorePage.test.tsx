@@ -90,6 +90,24 @@ describe('ExplorePage', () => {
     expect(pill('Todos')).toHaveAttribute('aria-pressed', 'false')
   })
 
+  it('Explorar_cambioEnVuelo: cambiar de tipo aborta la búsqueda anterior que sigue pendiente', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Asado en el parque')
+    searchMock.mockImplementationOnce(() => new Promise(() => {}))
+
+    await user.click(pill('Techada'))
+    await waitFor(() => expect(searchMock).toHaveBeenCalledTimes(2))
+    const pendingSignal = searchMock.mock.calls[1][2]
+    expect(pendingSignal?.aborted).toBe(false)
+
+    await user.click(pill('Mixta'))
+
+    await waitFor(() => expect(searchMock).toHaveBeenCalledTimes(3))
+    expect(lastSearch()).toMatchObject({ type: 'MIXTA' })
+    await waitFor(() => expect(pendingSignal?.aborted).toBe(true))
+  })
+
   it('Explorar_pillConBorrador: el pill aplica también lo escrito en ubicación', async () => {
     const user = userEvent.setup()
     renderPage()

@@ -41,8 +41,9 @@ export function useSearchActivities(params: ActivitySearchParams) {
   }, [cache, queryKey])
   return useQuery({
     queryKey,
-    queryFn: () =>
-      traceActivitySearch(cache, queryKey, (headers) => searchActivities(params, headers)),
+    // La señal permite que React Query aborte la búsqueda que quedó sin uso al cambiar de filtro.
+    queryFn: ({ signal }) =>
+      traceActivitySearch(cache, queryKey, (headers) => searchActivities(params, headers, signal)),
     placeholderData: keepPreviousData,
   })
 }
