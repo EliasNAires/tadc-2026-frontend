@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react'
 import {
+  hashKey,
   keepPreviousData,
   useMutation,
   useQuery,
@@ -22,10 +24,25 @@ import {
 import { queryKeys, type ActivitySearchParams, type MyActivitiesRole } from '@/lib/queryKeys'
 import type { CreateActivityBody } from '@/lib/types'
 
+import { traceActivitySearch, traceCachedActivitySearch } from '@/lib/activitySearchTelemetry'
+
 export function useSearchActivities(params: ActivitySearchParams) {
+  const cache = useQueryClient().getQueryCache()
+  const queryKey = queryKeys.searchActivities(params)
+  const selectedKey = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    const hash = hashKey(queryKey)
+    if (selectedKey.current === hash) return
+    selectedKey.current = hash
+    const query = cache.find({ queryKey, exact: true })
+    if (query?.state.status === 'success' && query.state.fetchStatus === 'idle') {
+      traceCachedActivitySearch()
+    }
+  }, [cache, queryKey])
   return useQuery({
-    queryKey: queryKeys.searchActivities(params),
-    queryFn: () => searchActivities(params),
+    queryKey,
+    queryFn: () =>
+      traceActivitySearch(cache, queryKey, (headers) => searchActivities(params, headers)),
     placeholderData: keepPreviousData,
   })
 }

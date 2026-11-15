@@ -63,14 +63,18 @@ export async function signupRequest(body: {
   return data
 }
 
-export async function searchActivities(params: {
-  type?: string
-  location?: string
-  date?: string
-  page?: number
-  size?: number
-}): Promise<PageResponse<ActivitySummary>> {
+export async function searchActivities(
+  params: {
+    type?: string
+    location?: string
+    date?: string
+    page?: number
+    size?: number
+  },
+  headers?: Record<string, string>,
+): Promise<PageResponse<ActivitySummary>> {
   const { data } = await apiClient.get<PageResponse<ActivitySummary>>('/api/activities', {
+    headers,
     params: {
       type: params.type || undefined,
       location: params.location || undefined,
