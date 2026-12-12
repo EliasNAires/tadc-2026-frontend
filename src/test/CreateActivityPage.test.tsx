@@ -43,6 +43,10 @@ vi.mock('@/components/LocationMapPicker', () => ({
 const createActivityMock = vi.mocked(createActivity)
 const updateActivityMock = vi.mocked(updateActivity)
 
+// Fecha futura relativa a hoy: el formulario rechaza fechas pasadas y una fija vence.
+const inThirtyDays = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+inThirtyDays.setUTCHours(18, 0, 0, 0)
+
 const mockCreatedActivity: ActivityDetail = {
   externalId: 'new-act-123',
   title: 'Torneo de Pádel',
@@ -51,7 +55,7 @@ const mockCreatedActivity: ActivityDetail = {
   locationName: 'Obelisco, Buenos Aires',
   latitude: -34.6037,
   longitude: -58.3816,
-  scheduledAt: '2026-12-01T18:00:00Z',
+  scheduledAt: inThirtyDays.toISOString(),
   minParticipants: 2,
   maxParticipants: 12,
   status: 'PROPUESTA',
