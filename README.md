@@ -18,7 +18,7 @@ Es el trabajo práctico de **Técnicas Avanzadas de Construcción de Software (T
 - **Estado del servidor con TanStack Query:** claves de consulta centralizadas, invalidación después de cada mutación y cancelación de la búsqueda anterior al cambiar de filtro.
 - **Formularios con react-hook-form.**
 - **Trazas desde el navegador con OpenTelemetry:** cada búsqueda genera un span que se exporta por OTLP y se une en Jaeger con la traza del backend.
-- **Calidad:** tests con Vitest y Testing Library, oxlint, Prettier y CI en GitHub Actions que corre todo y publica la imagen en GHCR.
+- **Calidad:** tests con Vitest y Testing Library, oxlint, Prettier y CI en GitHub Actions que corre todo eso más el build.
 - **Despliegue:** imagen Nginx que sirve la SPA y hace de reverse proxy de `/api`, así la SPA y la API comparten origen.
 
 ## Stack
